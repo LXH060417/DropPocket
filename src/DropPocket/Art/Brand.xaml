@@ -1,0 +1,61 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <LinearGradientBrush x:Key="PocketBlue" StartPoint="0.15,0" EndPoint="0.8,1">
+        <GradientStop Color="#537EFF" Offset="0"/>
+        <GradientStop Color="#315CEA" Offset=".55"/>
+        <GradientStop Color="#2343C2" Offset="1"/>
+    </LinearGradientBrush>
+    <DrawingImage x:Key="Brand">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="{StaticResource PocketBlue}"
+                  Geometry="M 13,0 H 51 Q 64,0 64,13 V 51 Q 64,64 51,64 H 13 Q 0,64 0,51 V 13 Q 0,0 13,0 Z"/>
+                <GeometryDrawing Brush="#193BA6" Geometry="M10 27 L54 21 V43 Q54 51 46 53 L32 59 17 52 Q10 50 10 43Z"/>
+                <GeometryDrawing Brush="#FFB448" Geometry="M 12,16 Q 11,12 15,11 L34,6 Q38,5 39,10 L44,33 18,40Z"/>
+                <GeometryDrawing Brush="#F7FBFF" Geometry="M 24,10 L 47,13 Q 51,13 50,18 L46,45 15,40 19,14 Q20,9 24,10Z"/>
+                <GeometryDrawing Geometry="M 26,18 L43,21 M25,24 L34,25.5">
+                    <GeometryDrawing.Pen><Pen Brush="#91B5FC" Thickness="3" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#85C9FF" Geometry="M 9,24 L31,33 Q32,34 34,33 L55,24 V43 Q55,48 50,50 L34,57 Q32,58 30,57 L14,50 Q9,48 9,43 Z"/>
+                <GeometryDrawing Brush="#D2E9FF" Geometry="M9 24 L31 33 Q32 34 34 33 L55 24 V28 L34 37 Q32 38 30 37 L9 28Z"/>
+                <GeometryDrawing Brush="#3671E9" Geometry="M 27,41 L 37,41 32,47Z"/>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+    <!-- The open pocket, two documents, and stitched flap are drawn at native WPF scale. -->
+    <Viewbox x:Key="PocketIllustration" x:Shared="False" Stretch="Uniform">
+        <Canvas Width="202" Height="142">
+            <Ellipse Width="175" Height="22" Canvas.Left="13" Canvas.Top="115">
+                <Ellipse.Fill>
+                    <RadialGradientBrush><GradientStop Color="#386280F6"/><GradientStop Offset="1" Color="#006280F6"/></RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Path Stroke="#A1B5F8" StrokeThickness="1.5" StrokeDashArray="2,4" StrokeDashCap="Round"
+                  Data="M8 79 C6 58 23 47 41 63 M156 43 C187 34 207 69 184 89"/>
+            <Path Fill="#284CC1" Data="M44 52 Q44 42 55 42 H147 Q158 42 158 52 L153 105 Q153 111 146 113 L105 128 Q101 130 97 128 L56 113 Q49 111 49 105 Z"/>
+            <Path Fill="#FFB333" Data="M47 58 L39 25 Q38 20 44 19 L61 15 Q65 14 70 18 L77 22 L102 16 Q108 15 109 21 L120 67 L53 81Z"/>
+            <Path Fill="#FFD47B" Data="M42 35 L103 20 Q109 18 110 24 L119 63 52 86Z"/>
+            <Border Canvas.Top="12" Canvas.Left="78" Width="61" Height="71" CornerRadius="7" Background="#FFFFFF" BorderBrush="#AFC3FF" BorderThickness="1.5" RenderTransformOrigin=".5,.5">
+                <Border.RenderTransform><RotateTransform Angle="12"/></Border.RenderTransform>
+                <Canvas>
+                    <Rectangle Canvas.Left="9" Canvas.Top="10" Width="40" Height="25" Fill="#D8E9FF" RadiusX="4" RadiusY="4"/>
+                    <Path Fill="#7395F4" Data="M10 31 L21 19 33 31 39 25 49 34 H12Q9 34 10 31Z"/>
+                    <Ellipse Fill="#F9AB43" Width="7" Height="7" Canvas.Left="35" Canvas.Top="14"/>
+                    <Path Stroke="#C5D6F7" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M11 43 H46 M11 51 H34"/>
+                </Canvas>
+            </Border>
+            <Border Canvas.Top="35" Canvas.Left="122" Width="34" Height="40" Background="#DBF8F7" BorderBrush="#87D0D5" BorderThickness="1.4" CornerRadius="4" RenderTransformOrigin=".5,.5">
+                <Border.RenderTransform><RotateTransform Angle="21"/></Border.RenderTransform>
+                <Path Data="M7 12 H22 M7 18 H19 M7 24 H15" Stroke="#54B8C5" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Border>
+            <Path Fill="{StaticResource PocketBlue}" Data="M44 50 L97 70 Q101 72 105 70 L158 50 L154 105 Q153 112 147 114 L106 130 Q101 132 96 130 L55 114 Q49 112 48 105Z"/>
+            <Path Fill="#7C9FFF" Data="M44 50 L97 70 Q101 72 105 70 L158 50 L157 55 L105 75 Q101 77 97 75 L44 55Z"/>
+            <Path Stroke="#A4BEFF" StrokeThickness="1.2" StrokeDashArray="2,3" StrokeDashCap="Round" Data="M53 68L56 103 Q56 107 61 109 L99 123 Q101 124 104 123 L141 109 Q146 107 146 103 L149 68"/>
+            <Path Stroke="#FFFFFF" StrokeThickness="4.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M101 82V105 M91 95L101 105 111 95"/>
+            <Path Stroke="#809EFA" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M23 30 V40 M18 35 H28 M176 88 V96 M172 92 H180"/>
+            <Path Fill="#F5AB37" Data="M164 9 Q165 18 173 19 Q165 20 164 29 Q162 20 155 19 Q162 18 164 9Z"/>
+            <Ellipse Width="6" Height="6" Fill="#4FC6BC" Canvas.Left="24" Canvas.Top="98"/>
+            <Ellipse Width="4" Height="4" Fill="#7F9DF9" Canvas.Left="191" Canvas.Top="48"/>
+        </Canvas>
+    </Viewbox>
+</ResourceDictionary>
