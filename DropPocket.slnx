@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DropPocket.Core/DropPocket.Core.csproj" />
+    <Project Path="src/DropPocket/DropPocket.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DropPocket.Tests/DropPocket.Tests.csproj" />
+  </Folder>
+</Solution>

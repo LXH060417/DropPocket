@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>DropPocket</AssemblyName>
+    <Product>DropPocket for Windows</Product>
+    <Description>分次收集文件，拖出所选项目进行复制。仅暂存路径。</Description>
+    <ApplicationIcon>Art/DropPocket.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DropPocket.Core/DropPocket.Core.csproj" />
+    <InternalsVisibleTo Include="DropPocket.Tests" />
+  </ItemGroup>
+</Project>
