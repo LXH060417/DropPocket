@@ -18,7 +18,7 @@ public partial class PocketWindow
     private readonly DispatcherTimer _hover = new() { Interval = TimeSpan.FromMilliseconds(320) };
     private DateTime _lastFolded;
     internal bool Compact { get; private set; }
-    private bool Busy => _showing || _dragging || Picking || _press.HasValue || _miniDown.HasValue || _sorting != null || _rowMenu;
+    private bool Busy => _showing || _dragging || Picking || _press.HasValue || _miniDown.HasValue || _sorting != null || _menu != null;
 
     internal void EnableDesktop(string path)
     {
@@ -107,7 +107,7 @@ public partial class PocketWindow
         if (!Compact) return;
         Compact = false;
         ResizeMode = ResizeMode.CanResize;
-        MinWidth = 354; MinHeight = 368;
+        MinWidth = 336; MinHeight = 332;
         Width = _regular.Width; Height = _regular.Height;
         MainPanel.Visibility = Visibility.Visible;
         MiniPanel.Visibility = Visibility.Collapsed;
@@ -118,6 +118,7 @@ public partial class PocketWindow
 
     internal void Reveal()
     {
+        DismissMenu(false);
         if (!IsVisible) Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Expand();
@@ -180,22 +181,26 @@ public partial class PocketWindow
             brush.Freeze();
             Resources[name] = brush;
         }
-        ColorKey("Paper", "#F7F9FE", "#151C2D");
-        ColorKey("Card", "#FFFFFF", "#202A3E");
-        ColorKey("Ink", "#17253F", "#F0F4FF");
-        ColorKey("Mute", "#526581", "#B1C0D9");
-        ColorKey("Hairline", "#E0E6F1", "#35415B");
-        ColorKey("Accent", "#3059D9", "#A3BCFF");
-        ColorKey("Pill", "#E0E9FC", "#30446F");
-        ColorKey("Well", "#F0F5FF", "#1C2947");
-        ColorKey("Dash", "#A7BFF4", "#495F9A");
-        ColorKey("TickBorder", "#ACB9CF", "#7D90AD");
-        ColorKey("Checked", "#EFF4FF", "#233454");
-        ColorKey("SelectedLine", "#CBD9FA", "#3F5A8D");
-        ColorKey("WarnLine", "#F0CF92", "#825D29");
-        ColorKey("WarnBg", "#FFF7E9", "#3F3023");
-        ColorKey("WarnInk", "#924800", "#FFD28C");
-        ColorKey("Scroll", "#B8C6DF", "#556B8F");
+        ColorKey("Paper", "#FCFDFE", "#191B21");
+        ColorKey("Card", "#FFFFFF", "#23262F");
+        ColorKey("Ink", "#202633", "#F0F1F5");
+        ColorKey("Mute", "#626C7C", "#B5BBC9");
+        ColorKey("Subtle", "#96A0B0", "#8790A5");
+        ColorKey("Hairline", "#E9ECF1", "#30343E");
+        ColorKey("HairlineStrong", "#CEDBFD", "#455A7C");
+        ColorKey("MenuLine", "#E0E4EC", "#3D414E");
+        ColorKey("Accent", "#2E58C7", "#A5BFFF");
+        ColorKey("Pill", "#ECF1FF", "#273653");
+        ColorKey("Well", "#F0F3F8", "#282C35");
+        ColorKey("HoverFill", "#0F293F66", "#12A2C1FF");
+        ColorKey("Veil", "#66A5ADBC", "#9907090D");
+        ColorKey("TickBorder", "#ACB5C4", "#79869D");
+        ColorKey("PickFill", "#426EE5", "#86ADFF");
+        ColorKey("TickInk", "#FFFFFF", "#102544");
+        ColorKey("FolderFill", "#E3AE49", "#DFC07B");
+        ColorKey("WarnBg", "#FFF3E3", "#392F24");
+        ColorKey("WarnInk", "#935416", "#FFD294");
+        ColorKey("Scroll", "#C6CBD5", "#50586A");
         UpdatePin();
     }
 
@@ -233,7 +238,6 @@ public partial class PocketWindow
             Say("本次设置已生效，未能保存到下次启动。", true);
         else
         {
-            Say("设置已更新。");
             DesktopStatus();
         }
         ScheduleFold();

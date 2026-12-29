@@ -3,6 +3,7 @@
 param(
     [string]$OutputRoot,
     [switch]$ShellTests,
+    [switch]$NoLaunch,
     [ValidatePattern('^[A-Za-z]$')][string]$CrossDrive
 )
 $ErrorActionPreference = 'Stop'
@@ -25,6 +26,7 @@ function Invoke-DropPocketDotnet {
 Push-Location -LiteralPath $root
 try {
     $test = @('run','--project','tests/DropPocket.Tests','-c','Release','--')
+    $test += @('--render',(Join-Path $out 'screens'))
     if ($ShellTests) { $test += '--shell' }
     if ($CrossDrive) { $test += @('--cross-drive',$CrossDrive) }
     Invoke-DropPocketDotnet @test
@@ -58,7 +60,11 @@ try {
     [IO.Compression.ZipFile]::ExtractToDirectory($zip,$verification)
     $copy = Join-Path $verification "$packageName/DropPocket.exe"
     if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath $copy).Hash) { throw 'Different EXE after extraction' }
-    Invoke-DropPocketDotnet run --project tests/DropPocket.Tests -c Release --no-build -- --portable $copy
+    if (!$NoLaunch) {
+        Invoke-DropPocketDotnet run --project tests/DropPocket.Tests -c Release --no-build -- --portable $copy
+    } else {
+        Write-Output 'Archive checked without launching the app (-NoLaunch).'
+    }
     $sum = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
     "$sum  $packageName.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
     Write-Output "Verified $zip"

@@ -22,7 +22,7 @@ public partial class PocketWindow
     private int _destination = -1;
     private CancellationTokenSource? _measurement;
     private bool _shutdown;
-    private bool _rowMenu;
+    private readonly List<TextBlock> _tabCounts = [];
 
     private void Organize()
     {
@@ -55,26 +55,28 @@ public partial class PocketWindow
 
     private void UpdateCounts()
     {
-        for (int i = 0; i < Math.Min(TabStrip.Children.Count, _book.Tabs.Count); i++)
+        for (int i = 0; i < Math.Min(_tabCounts.Count, _book.Tabs.Count); i++)
         {
             var tab = _book.Tabs[i];
             var button = (Button)TabStrip.Children[i];
-            var row = (StackPanel)button.Content;
-            var badge = (TextBlock)row.Children[2];
-            badge.Text = tab.Content.Items.Count.ToString();
-            button.ToolTip = $"{tab.Name} · {badge.Text} 项 (Ctrl+{i + 1})";
-            AutomationProperties.SetName(button, $"{tab.Name}，{badge.Text} 项");
+            var count = tab.Content.Items.Count;
+            _tabCounts[i].Text = count > 0 ? count.ToString() : "";
+            button.ToolTip = $"{tab.Name} · {count} 项 (Ctrl+{i + 1})";
+            AutomationProperties.SetName(button, $"{tab.Name}，{count} 项");
         }
-        string size = Model.Items.Count == 0 ? "v0.3.0" :
-            Model.Items.Any(x => x.Pending) ? "正在统计大小…" :
+        string size = Model.Items.Count == 0 ? "" :
+            Model.Items.Any(x => x.Pending) ? "正在统计文件夹…" :
             $"已选 {Entry.FormatBytes(Model.SelectedBytes)} · 共 {Entry.FormatBytes(Model.TotalBytes)}";
-        if (Model.UnavailableCount != 0) size = "可用项  " + Entry.FormatBytes(Model.TotalBytes);
+        if (Model.UnavailableCount != 0) size = "可用项 " + Entry.FormatBytes(Model.TotalBytes);
         SizeSummary.Text = size;
-        SizeSummary.ToolTip = size + "  " + (Model.Items.Count == 0 ? "" : "同一目录树里的内容只计一次");
-        SizeSummary.MaxWidth = Math.Max(145, ActualWidth - 195);
+        SizeSummary.ToolTip = size;
+        SizeSummary.Visibility = SummaryLine.Visibility = DetailsShown && Model.Items.Count != 0 ? Visibility.Visible : Visibility.Collapsed;
+        AllBox.ToolTip = $"{CountText.Text}   {size}\n全选或取消全选 (Ctrl+A)";
+        AutomationProperties.SetHelpText(AllBox, CountText.Text + " " + size);
         bool folder = Model.Items.Any(x => x.IsFolder && x.Selected);
-        PrivacyText.Text = folder ? "整夹含隐藏项" : "只记路径 · 仅复制";
-        PrivacyText.ToolTip = folder ? "已勾选的文件夹包含所有子项，包括隐藏文件。只发部分内容时，请取消勾选上级文件夹。" : null;
+        PrivacyText.Text = folder ? "将包含文件夹内的隐藏项" : "仅暂存路径";
+        PrivacyText.Visibility = folder ? Visibility.Visible : Visibility.Collapsed;
+        PrivacyText.ToolTip = "只发部分文件时，请取消勾选上级文件夹。";
         MiniCount.ToolTip = _book.Active.Name;
         MeasurePending();
     }
@@ -88,68 +90,39 @@ public partial class PocketWindow
     private void DrawTabs()
     {
         TabStrip.Children.Clear();
+        _tabCounts.Clear();
         NewTabButton.IsEnabled = _book.Tabs.Count < PocketBook.Limit;
+        ActiveName.Text = _book.Tabs.Count == 1 && _book.Active.Name == "默认" ? "DropPocket" : _book.Active.Name;
+        PocketMark.Fill = Swatch(_book.Active.Color);
+        AllTabsButton.ToolTip = $"{_book.Active.Name} · 切换或管理口袋 (Ctrl+Tab)";
+        AutomationProperties.SetName(AllTabsButton, $"当前口袋 {_book.Active.Name}，切换或管理口袋");
         for (int i = 0; i < _book.Tabs.Count; i++)
         {
             var current = _book.Tabs[i];
             int index = i;
-            var label = new StackPanel { Orientation = Orientation.Horizontal };
-            label.Children.Add(new Ellipse { Fill = Swatch(current.Color), Height = 8, Width = 8, Margin = new Thickness(0, 0, 7, 0) });
-            label.Children.Add(new TextBlock { Text = current.Name, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 104 });
-            var count = new TextBlock { Margin = new Thickness(6, 0, 0, 0), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
-            label.Children.Add(count);
-            var b = new Button { Content = label, Height = 33, Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 4, 0) };
             bool active = i == _book.Index;
-            b.SetResourceReference(ForegroundProperty, active ? "Accent" : "Mute");
-            b.SetResourceReference(BackgroundProperty, active ? "Pill" : "Paper");
-            b.Click += (_, _) => SwitchTab(index);
-            b.MouseRightButtonUp += (_, e) => { SwitchTab(index); EditTab(b, e); e.Handled = true; };
+            var label = new DockPanel { LastChildFill = true };
+            var dot = new Ellipse { Fill = Swatch(current.Color), Height = 9, Width = 9, Margin = new Thickness(0, 0, 11, 0), VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(dot, Dock.Left);
+            label.Children.Add(dot);
+            var count = new TextBlock { Margin = new Thickness(9, 0, 0, 0), FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+            count.SetResourceReference(ForegroundProperty, "Mute");
+            DockPanel.SetDock(count, Dock.Right);
+            label.Children.Add(count);
+            _tabCounts.Add(count);
+            label.Children.Add(new TextBlock { Text = current.Name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+            var b = new Button { Content = label, Style = (Style)FindResource("MenuAction"), MinHeight = 37 };
+            if (active)
+            {
+                b.SetResourceReference(BackgroundProperty, "Pill");
+                b.SetResourceReference(ForegroundProperty, "Accent");
+                b.FontWeight = FontWeights.SemiBold;
+            }
+            b.Click += (_, _) => { DismissMenu(); SwitchTab(index); };
+            b.MouseRightButtonUp += (_, e) => { DismissMenu(); SwitchTab(index); EditTab(b, e); e.Handled = true; };
             TabStrip.Children.Add(b);
-            if (active) Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => { if (b.IsVisible) b.BringIntoView(); });
         }
         UpdateCounts();
-    }
-
-    private void TabAreaChanged(object sender, ScrollChangedEventArgs e)
-    {
-        if (!ReferenceEquals(e.OriginalSource, TabScroll)) return;
-        double available = TabScroll.ViewportWidth + (AllTabsButton.IsVisible ? AllTabsButton.ActualWidth : 0);
-        AllTabsButton.Visibility = TabScroll.ExtentWidth > available + 1 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    internal ContextMenu TabMenu()
-    {
-        var menu = new ContextMenu { PlacementTarget = AllTabsButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        for (int i = 0; i < _book.Tabs.Count; i++)
-        {
-            int index = i;
-            var tab = _book.Tabs[i];
-            var item = new MenuItem
-            {
-                Header = new TextBlock { Text = $"{tab.Name}   ·   {tab.Content.Items.Count} 项" },
-                Icon = new Ellipse { Width = 9, Height = 9, Fill = Swatch(tab.Color) },
-                InputGestureText = $"Ctrl+{i + 1}",
-                FontWeight = i == _book.Index ? FontWeights.Bold : FontWeights.Normal
-            };
-            item.Click += (_, _) => { menu.IsOpen = false; _rowMenu = false; SwitchTab(index); };
-            menu.Items.Add(item);
-        }
-        menu.Closed += (_, _) => { _rowMenu = false; ScheduleFold(); };
-        return menu;
-    }
-
-    private void OpenTabList(object sender, RoutedEventArgs e)
-    {
-        if (Busy) return;
-        var menu = TabMenu();
-        _rowMenu = true;
-        menu.IsOpen = true;
-    }
-
-    private void WheelTabs(object sender, MouseWheelEventArgs e)
-    {
-        TabScroll.ScrollToHorizontalOffset(TabScroll.HorizontalOffset - Math.Sign(e.Delta) * 90);
-        e.Handled = true;
     }
 
     private void Rebind(Pocket old)
@@ -194,7 +167,7 @@ public partial class PocketWindow
         for (int i = 0; i < Inks.Length; i++)
         {
             int index = i;
-            var b = new Button { Content = new Ellipse { Width = 18, Height = 18, Fill = Swatch(i) }, Margin = new Thickness(2), ToolTip = colors[i] };
+            var b = new Button { Content = new Ellipse { Width = 18, Height = 18, Fill = Swatch(i) }, Padding = new Thickness(2), Height = 34, Margin = new Thickness(2), ToolTip = colors[i] };
             AutomationProperties.SetName(b, colors[i] + "色");
             b.Click += (_, _) => { _choice = index; PaintChoices(); };
             Palette.Children.Add(b);
@@ -233,7 +206,8 @@ public partial class PocketWindow
         foreach (Button option in Palette.Children)
         {
             bool active = Palette.Children.IndexOf(option) == _choice;
-            option.SetResourceReference(BackgroundProperty, active ? "Pill" : "Card");
+            option.SetResourceReference(BackgroundProperty, active ? "Well" : "Card");
+            AutomationProperties.SetItemStatus(option, active ? "当前颜色" : "");
             option.SetResourceReference(BorderBrushProperty, active ? "Accent" : "Card");
         }
     }
@@ -322,28 +296,6 @@ public partial class PocketWindow
         var pt = e.GetPosition(Files);
         CancelSort();
         if (new Rect(Files.RenderSize).Contains(pt) && Model.Move(entry, index)) Files.ScrollIntoView(entry);
-        e.Handled = true;
-    }
-
-    private void OpenRowMenu(object sender, MouseButtonEventArgs e)
-    {
-        if (Busy || e.OriginalSource is not DependencyObject target ||
-            ItemsControl.ContainerFromElement(Files, target) is not ListBoxItem { DataContext: Entry item }) return;
-        var menu = new ContextMenu();
-        int i = Model.Items.IndexOf(item);
-        void Add(string title, bool enabled, Action action)
-        {
-            var m = new MenuItem { Header = title, IsEnabled = enabled };
-            m.Click += (_, _) => action(); menu.Items.Add(m);
-        }
-        Add("在资源管理器中显示", !item.IsBroken, () => Locate(item.FullPath));
-        Add("上移一行", i > 0, () => Model.Move(item, i - 1));
-        Add("下移一行", i >= 0 && i + 1 < Model.Items.Count, () => Model.Move(item, i + 1));
-        Add("移除记录", true, () => { Model.Remove(item); OfferUndo(1); });
-        menu.Closed += (_, _) => { _rowMenu = false; ScheduleFold(); };
-        _rowMenu = true;
-        menu.PlacementTarget = Files;
-        menu.IsOpen = true;
         e.Handled = true;
     }
 

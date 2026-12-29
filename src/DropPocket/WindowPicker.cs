@@ -24,7 +24,7 @@ public partial class PocketWindow
         MainPanel.IsEnabled = ZipLayer.IsEnabled = false;
         Topmost = false;
         PickerTitle.Text = PickerProcess.Title(kind);
-        PickerInfo.Text = "请在系统窗口选择。窗口没有响应时，也可以在这里取消，已收集的内容会保留。";
+        PickerInfo.Text = "请在系统窗口选择，也可在这里取消。";
         CancelPick.IsEnabled = true;
         PickerLayer.Visibility = Visibility.Visible;
         CancelPick.Focus();
