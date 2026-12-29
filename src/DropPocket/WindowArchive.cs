@@ -20,15 +20,30 @@ public partial class PocketWindow
         MainPanel.IsEnabled = false;
         ZipLayer.Visibility = Visibility.Visible;
         ZipTitle.Text = "打包为 ZIP";
-        ZipSummary.Text = $"已选 {Model.SelectedCount} 项，约 {Entry.FormatBytes(Model.SelectedBytes)}。同名文件会在包内自动编号。";
-        ZipHint.Text = "勾选文件夹会包含其全部内容。开启目录模式可能带入私人目录名。不会覆盖已有 ZIP。";
+        ZipSummary.Text = $"{Model.SelectedCount} 项 · {Entry.FormatBytes(Model.SelectedBytes)}";
+        ZipHint.Foreground = (System.Windows.Media.Brush)Resources["Mute"];
         Preserve.IsChecked = false;
         Preserve.IsEnabled = SaveZip.IsEnabled = CancelZip.IsEnabled = true;
         ZipProgress.Visibility = Visibility.Collapsed;
-        ZipInfo.Text = "默认只保留所选文件夹内部的层级。";
+        ZipInfo.Text = "";
+        UpdateZipHint();
         CancelZip.Content = "取消";
-        SaveZip.Content = "选择保存位置…";
+        SaveZip.Content = "选择位置";
         SaveZip.Focus();
+    }
+
+    private void PathOptionChanged(object sender, RoutedEventArgs e)
+    {
+        if (_archive == null && ZipTitle.Text == "打包为 ZIP") UpdateZipHint();
+    }
+
+    private void UpdateZipHint()
+    {
+        string info = Preserve.IsChecked == true
+            ? "将包含来源目录名，分享前请核对。"
+            : "包内重名自动编号，不覆盖现有 ZIP。";
+        if (Model.Items.Any(x => x.Selected && x.IsFolder)) info += "\n将一并打包文件夹内的隐藏项。";
+        ZipHint.Text = info;
     }
 
     private async void SaveArchive(object sender, RoutedEventArgs e)
@@ -82,10 +97,11 @@ public partial class PocketWindow
         {
             ZipProgress.Visibility = Visibility.Collapsed;
             ZipTitle.Text = "未能完成打包";
+            ZipHint.Foreground = (System.Windows.Media.Brush)Resources["WarnInk"];
             ZipHint.Text = ex is UnauthorizedAccessException ? "不能读取所选内容或写入目标位置。请检查权限。"
-                : File.Exists(destination) ? "这个名称已存在。请选择另一个文件名，已有内容会保留。"
+                : File.Exists(destination) ? "文件名已存在，请换一个名称。"
                 : "检查来源是否已变更、被占用或不可访问，以及目标磁盘的剩余空间。不要把 ZIP 存在选中的文件夹内。";
-            ZipInfo.Text = "可以更换位置重试，或取消并按 F5 检查清单。";
+            ZipInfo.Text = "";
             SaveZip.IsEnabled = Preserve.IsEnabled = CancelZip.IsEnabled = true;
             SaveZip.Content = "重新选择位置…";
             CancelZip.Content = "取消";

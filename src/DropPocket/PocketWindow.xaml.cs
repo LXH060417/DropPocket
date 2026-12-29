@@ -29,12 +29,7 @@ public partial class PocketWindow : Window
         SetUpPocketMode();
         Organize();
         Closing += GuardArchiveClose;
-        Resources["FileHeight"] = 64d;
-        SizeChanged += (_, _) =>
-        {
-            SizeSummary.MaxWidth = Math.Max(165, ActualWidth - 184);
-            if (!Compact) Resources["FileHeight"] = ActualHeight >= 580 ? 64d : 55d;
-        };
+        Surface.SizeChanged += (_, _) => PositionMenu();
         Files.ItemsSource = Model.Items;
         Model.Changed += OnListChanged;
         _notice.Tick += Dismiss;
@@ -44,7 +39,7 @@ public partial class PocketWindow : Window
         {
             if (!Busy && Model.Items.Count > 0) Model.Refresh(false);
         };
-        Deactivated += (_, _) => { if (!_dragging) Disarm(); HideDropZone(); };
+        Deactivated += (_, _) => { DismissMenu(false); if (!_dragging) Disarm(); HideDropZone(); };
         Closed += (_, _) =>
         {
             _picker?.Cancel();
@@ -59,9 +54,8 @@ public partial class PocketWindow : Window
 
     private void ResizeIllustration()
     {
-        var h = Math.Clamp(EmptyView.ActualHeight - 160, 36, 154);
-        Illustration.Height = h;
-        Illustration.Visibility = EmptyView.ActualHeight < 191 ? Visibility.Collapsed : Visibility.Visible;
+        Illustration.Height = Math.Clamp(EmptyView.ActualHeight * .30, 60, 112);
+        Illustration.Visibility = EmptyView.ActualHeight < 176 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnListChanged(object? sender, EventArgs args)
@@ -70,19 +64,19 @@ public partial class PocketWindow : Window
         MiniCount.Text = count > 999 ? "999+" : $"{count} 项";
         bool empty = count == 0;
         EmptyView.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
-        ExportBar.Visibility = Handle.Visibility = ListViewPane.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+        ExportBar.Visibility = Handle.Visibility = ListViewPane.Visibility = AddMenuButton.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
         AllBox.IsChecked = selected == 0 ? false : selected == count ? true : null;
         CountText.Text = $"已选 {selected} / {count}";
         ZipButton.IsEnabled = CopyButton.IsEnabled = Handle.IsEnabled = selected > 0;
-        HandleText.Text = selected == 0 ? "请先勾选" : $"拖出 {selected} 项";
+        HandleText.Text = selected == 0 ? "拖出" : selected > 999 ? "拖出 999+" : $"拖出 {selected} 项";
         UpdateCounts();
-        AutomationProperties.SetName(Handle, HandleText.Text);
+        AutomationProperties.SetName(Handle, $"拖出 {selected} 项");
+        Handle.ToolTip = $"按住这里，将 {selected} 项拖到目标文件夹";
     }
 
     private void UpdatePin()
     {
-        PinButton.Foreground = Topmost ? (Brush)Resources["Accent"] : (Brush)Resources["Mute"];
-        PinButton.Background = Topmost ? (Brush)Resources["Pill"] : Brushes.Transparent;
+        PinMark.Visibility = Topmost ? Visibility.Visible : Visibility.Hidden;
         string label = Topmost ? "已置顶，点击取消置顶" : "点击置顶";
         PinButton.ToolTip = label;
         AutomationProperties.SetName(PinButton, label);
@@ -154,6 +148,7 @@ public partial class PocketWindow : Window
 
     internal DragDropEffects Receive(IDataObject data, DragDropEffects allowed)
     {
+        DismissMenu(false);
         if (Picking || _showing || _dragging) return DragDropEffects.None;
         try
         {
@@ -177,14 +172,15 @@ public partial class PocketWindow : Window
     private void DragOverPocket(object sender, DragEventArgs e)
     {
         if (Picking) { e.Effects = DragDropEffects.None; e.Handled = true; return; }
+        DismissMenu(false);
         if (Compact && !_dragging) Expand();
         bool ok = MayReceive(e.Data, e.AllowedEffects);
         e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
         if (Picking || _dragging || _showing) return;
         DropZone.Visibility = Visibility.Visible;
-        DropInstruction.Text = ok ? "松开，加入文件口袋" : "暂时无法添加";
-        DropDetail.Text = ok ? "只记录路径，原文件保留在原处" :
+        DropInstruction.Text = ok ? "松开以添加" : "暂时无法添加";
+        DropDetail.Text = ok ? "" :
             (e.AllowedEffects & DragDropEffects.Copy) == 0 ? "来源不允许复制，请松开 Shift 后重试" : "请选择文件资源管理器里的本地文件或文件夹";
     }
 
@@ -253,7 +249,7 @@ public partial class PocketWindow : Window
 
     private void OfferUndo(int count)
     {
-        Say($"已移除 {count} 条记录。");
+        Say($"已移除 {count} 项");
         UndoButton.Visibility = Visibility.Visible;
         _notice.Interval = TimeSpan.FromSeconds(8);
     }
@@ -277,18 +273,19 @@ public partial class PocketWindow : Window
 
     private void ShowHelp(object sender, RoutedEventArgs e)
     {
-        Dialog("怎样使用文件口袋",
-            "1   拖入文件或文件夹，也可按 Ctrl+V 粘贴已复制的文件。\n\n" +
-            "2   勾选后按住蓝色区域拖到目标文件夹。也可按 Ctrl+S 选择复制位置。\n\n" +
-            "3   重名由系统处理。请到目标位置核对副本。\n\n" +
-            "Ctrl+N 新建口袋，Ctrl+Tab 切换口袋。Ctrl+M 收起，Ctrl+Alt+P 唤出。\n\nCtrl+A 全选，Delete 移除，Ctrl+Z 撤销移除。拖左侧圆点排序，F5 检查。\n\n" +
-            "Ctrl+Shift+Z 打包 ZIP。文件夹包含所有子项，退出即清空所有清单。", "知道了", false);
+        Dialog("使用说明",
+            "拖入文件或文件夹，勾选后按住蓝色按钮拖出。原件留在原处，退出会清空所有口袋。\n\n" +
+            "点左上角切换口袋。鼠标移到文件上可排序或移除，右键可以定位。文件夹包含隐藏项。\n\n" +
+            "Ctrl+O　添加文件\nCtrl+Shift+O　添加文件夹\nCtrl+V　粘贴已复制的项目\nCtrl+D　显示或隐藏详情\nCtrl+A　全选或取消全选\nCtrl+S　复制到文件夹\nCtrl+Shift+Z　打包 ZIP\n\n" +
+            "Ctrl+N　新建口袋\nCtrl+Tab　切换口袋\nCtrl+1 – 9　跳到指定口袋\nF2　管理当前口袋\nDelete　移除勾选项\nCtrl+Z　撤销移除\nF5　重新检查\n\n" +
+            "Ctrl+M　迷你口袋\nCtrl+Alt+P　唤出窗口\nCtrl+,　偏好设置\nEsc　取消当前操作\n\n" +
+            "DropPocket 0.4.0 公开测试版 · LXH", "知道了", false);
     }
 
     private void ClearList(object sender, RoutedEventArgs e)
     {
         if (Model.Items.Count == 0) return;
-        Dialog($"清空 {Model.Items.Count} 条记录？", "清空后不能撤销。硬盘上的文件不会被移动或删除。", "清空记录", true);
+        Dialog($"清空 {Model.Items.Count} 条记录？", "原件保留。清空后无法撤销。", "清空记录", true);
     }
 
     private void Dialog(string title, string message, string action, bool clear)
@@ -348,7 +345,8 @@ public partial class PocketWindow : Window
             if (e.Key == Key.Escape) { CancelPicker(this, e); e.Handled = true; }
             return;
         }
-        if (e.IsRepeat && e.Key is Key.O or Key.S or Key.Z or Key.M) { e.Handled = true; return; }
+        if (MenuKey(e)) return;
+        if (e.IsRepeat && e.Key is Key.O or Key.S or Key.Z or Key.M or Key.D) { e.Handled = true; return; }
         if (_dragging) return;
         if (_sorting != null)
         {
@@ -371,7 +369,15 @@ public partial class PocketWindow : Window
         if (Compact) Expand();
         if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.O) ChooseFolder(this, e);
         else if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.Z) ZipSelection(this, e);
+        else if (ctrl && e.Key == Key.D) ToggleDetails();
         else if (ctrl && e.Key == Key.V) PasteFiles(this, e);
+        else if (e.Key == Key.F2 && Keyboard.Modifiers == ModifierKeys.None) EditTab(this, e);
+        else if (e.Key == Key.Apps || e.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift)
+        {
+            if (Keyboard.FocusedElement is FrameworkElement { DataContext: Entry row } element)
+                ShowRowOptions(row, element.TranslatePoint(new Point(0, element.ActualHeight), Surface));
+            else OpenMoreMenu(MoreButton, e);
+        }
         else if (ctrl && e.Key == Key.N) NewTab(this, e);
         else if (ctrl && e.Key >= Key.D1 && e.Key <= Key.D9) SwitchTab(e.Key - Key.D1);
         else if (ctrl && e.Key == Key.Tab) SwitchTab((_book.Index + 1) % _book.Tabs.Count);
@@ -505,5 +511,5 @@ public partial class PocketWindow : Window
     }
 
     private void ExplainDrag(object sender, RoutedEventArgs e)
-        => Say("请按住拖到文件夹后再松手，或点“复制到…”。");
+        => Say("按住拖向文件夹，或点“复制到”。");
 }

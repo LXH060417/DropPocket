@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using System.Windows.Interop;
 
 namespace DropPocket.Tests;
 
@@ -16,16 +17,49 @@ internal static partial class Program
         Check("WPF window, native templates and physical layout at 100%, 150% and 200%", () =>
         {
             using var sample = new Sandbox();
-            var w = new PocketWindow { ShowInTaskbar = false, ShowActivated = false, Opacity = 0, IsHitTestVisible = false };
+            var w = new PocketWindow { ShowInTaskbar = false, ShowActivated = false, Opacity = 0, IsHitTestVisible = false, Focusable = false };
             try
             {
-                w.Show();
+                // A hidden, non-activating measurement surface. The application window
+                // stays closed, so snapshot runs never take over the user's desktop.
+                var options = new HwndSourceParameters("DropPocket layout")
+                {
+                    WindowStyle = unchecked((int)0x88000000), // WS_POPUP | WS_DISABLED (no WS_VISIBLE)
+                    ExtendedWindowStyle = 0x08000080,         // WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
+                    Width = 1,
+                    Height = 1
+                };
+                using var source = new HwndSource(options);
+                w.Content = null;
+                var host = new ContentControl
+                {
+                    Content = w.Surface,
+                    Resources = w.Resources,
+                    Width = w.Width,
+                    Height = w.Height,
+                    FontFamily = w.FontFamily,
+                    FontSize = w.FontSize,
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    VerticalContentAlignment = VerticalAlignment.Stretch,
+                    Language = w.Language,
+                    UseLayoutRounding = true,
+                    SnapsToDevicePixels = true,
+                    Focusable = false,
+                    IsHitTestVisible = false
+                };
+                host.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "Ink");
+                TextOptions.SetTextFormattingMode(host, TextFormattingMode.Display);
+                TextOptions.SetTextRenderingMode(host, TextRenderingMode.Auto);
+                source.SizeToContent = SizeToContent.WidthAndHeight;
+                source.RootVisual = host;
                 w.UseAppearance(Appearance.Light);
                 var dpi = VisualTreeHelper.GetDpi(w.Surface);
                 Console.WriteLine($"Window DPI scale: {dpi.DpiScaleX:0.00} x {dpi.DpiScaleY:0.00}");
-                var sizes = new (int X, int Y)[] { (432, 540), (354, 368), (410, 434), (620, 620) };
+                var sizes = new (int X, int Y)[] { (432, 540), (336, 332), (354, 368), (392, 432), (410, 434), (620, 620) };
                 void Snapshot(string name, double scale = 1)
                 {
+                    host.Width = w.Width; host.Height = w.Height;
+                    host.UpdateLayout();
                     w.Surface.UpdateLayout();
                     w.Dispatcher.Invoke(DispatcherPriority.ContextIdle, new Action(() => { }));
                     w.Surface.UpdateLayout();
@@ -41,8 +75,18 @@ internal static partial class Program
                     AssertInside(w.AddButton, w.Surface);
                     AssertInside(w.CloseButton, w.Surface);
                 }
-                w.Width = 432; w.Height = 540;
+                w.Width = 392; w.Height = 432;
                 Snapshot("empty", 1.5);
+                w.UseAppearance(Appearance.Dark);
+                Snapshot("empty-dark", 1.5);
+                w.UseAppearance(Appearance.Light);
+                Click(w.AddOptionsButton);
+                Snapshot("empty-add", 1.5);
+                AssertInside(w.AddFirstFolder, w.Surface);
+                var escape = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
+                { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent };
+                w.RaiseEvent(escape);
+                Require(escape.Handled && w.FlyoutLayer.Visibility == Visibility.Collapsed);
                 if (icons)
                 {
                     DrawingImage image = (DrawingImage)w.FindResource("Brand");
@@ -81,6 +125,24 @@ internal static partial class Program
                 w.Model.Items[3].Selected = false;
                 w.Model.Items[4].Selected = false;
                 Snapshot("selected", 1.5);
+                Require(Children<TextBlock>(w.Files).Count(t => t.Name == "Filename" && t.IsVisible) == 5);
+                Require(!Children<TextBlock>(w.Files).Any(t => t.Name is "Folder" or "FileSize" && t.IsVisible));
+                Require(Children<TextBlock>(w.Files).Count(t => t.Name == "SourceLabel" && t.IsVisible) == 2);
+                Require(Children<Button>(w.Files).All(b => b.Opacity == 0 || !b.IsVisible));
+                Require(!w.TabStrip.IsVisible && !w.SummaryLine.IsVisible && !w.PrivacyText.IsVisible);
+                Require(!Children<TextBlock>(w.MainPanel).Any(t => t.IsVisible && t.Text.Contains("Ctrl+")));
+                Click(w.MoreButton);
+                Snapshot("more", 1.5);
+                Click(w.DetailsButton);
+                Snapshot("details", 1.5);
+                AssertInside(w.SizeSummary, w.Surface);
+                Require(Children<TextBlock>(w.Files).Any(t => t.Name == "Folder" && t.IsVisible));
+                Click(w.MoreButton); Click(w.DetailsButton);
+                w.Files.ScrollIntoView(w.Model.Items[0]);
+                Click(w.AllTabsButton); Snapshot("pockets", 1.5); w.DismissMenu();
+                Click(w.AddMenuButton); Snapshot("add", 1.5); w.DismissMenu();
+                w.ShowRowOptions(w.Model.Items[2], new Point(182, 162));
+                Snapshot("row-menu", 1.5); w.DismissMenu();
                 var stalled = new TaskCompletionSource<string[]>();
                 w.Picker = (_, _) => stalled.Task;
                 Click(w.AddMore);
@@ -91,6 +153,8 @@ internal static partial class Program
                 stalled.TrySetResult([]);
                 w.UseAppearance(Appearance.Dark);
                 Snapshot("dark", 1.5);
+                Click(w.MoreButton); Snapshot("more-dark", 1.5); w.DismissMenu();
+                Click(w.AllTabsButton); Snapshot("pockets-dark", 1.5); w.DismissMenu();
                 Click(w.EditTabButton);
                 Snapshot("manage", 1.5);
                 AssertInside(w.SaveTabButton, w.Surface);
@@ -112,6 +176,7 @@ internal static partial class Program
                 Require(w.MiniCount.Text.Contains("5"));
                 AssertInside(w.MiniCount, w.Surface);
                 w.Expand();
+                host.Width = w.Width; host.Height = w.Height; host.UpdateLayout();
                 w.UseAppearance(Appearance.Light);
                 w.Surface.UpdateLayout();
                 w.Dispatcher.Invoke(DispatcherPriority.ContextIdle, new Action(() => { }));
@@ -137,15 +202,21 @@ internal static partial class Program
                     w.Files.ScrollIntoView(w.Model.Items[0]);
                     Snapshot($"list-{x}", x == 410 ? 1.5 : 1);
                     AssertInside(w.AllBox, w.Surface);
-                    AssertInside(w.ClearButton, w.Surface);
+                    AssertInside(w.MoreButton, w.Surface);
                     AssertInside(w.CopyButton, w.Surface);
                     AssertInside(w.ZipButton, w.Surface);
+                    AssertInside(w.AllTabsButton, w.Surface);
+                    AssertInside(w.AddMenuButton, w.Surface);
+                    AssertInside(w.Handle, w.Surface);
+                    Require(!w.PrivacyText.IsVisible && !w.SizeSummary.IsVisible);
+                    Require(!w.ClearButton.IsVisible && !w.TabStrip.IsVisible);
+                    Click(w.AllTabsButton);
+                    w.Surface.UpdateLayout();
                     AssertInside(w.NewTabButton, w.Surface);
                     AssertInside(w.EditTabButton, w.Surface);
-                    AssertInside(w.Handle, w.Surface);
-                    AssertInside(w.PrivacyText, w.Surface);
+                    w.DismissMenu();
                 }
-                w.Width = 432; w.Height = 540;
+                w.Width = 392; w.Height = 432;
                 File.Move(sources[1], sources[1] + ".renamed");
                 Require(w.BuildPayload() is null);
                 Snapshot("missing", 1.5);
@@ -165,18 +236,38 @@ internal static partial class Program
                     w.PocketName.Text = "客户项目方案 " + i;
                     Click(w.SaveTabButton);
                 }
+                Click(w.AllTabsButton);
                 Snapshot("overflow", 1.5);
                 AssertInside(Control<Button>(w, "AllTabsButton"), w.Surface);
                 Require(Control<Button>(w, "AllTabsButton").IsVisible);
                 Require(!w.NewTabButton.IsEnabled);
                 var lastTab = w.Model;
-                var menu = w.TabMenu();
-                Require(menu.Items.Count == 9);
-                ((MenuItem)menu.Items[0]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Require(w.TabStrip.Children.Count == 9);
+                Click((Button)w.TabStrip.Children[0]);
                 Require(lastTab != w.Model);
-                ((MenuItem)menu.Items[8]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Click(w.AllTabsButton);
+                Click((Button)w.TabStrip.Children[8]);
+                w.Surface.UpdateLayout();
                 Require(lastTab == w.Model);
                 AssertInside(w.AddButton, w.Surface);
+                w.Width = 336; w.Height = 332;
+                var review = sample.MakeFolder("定稿");
+                var final = Path.Combine(review, "项目展示与交付说明_客户验收完成_修订版_v12.pdf");
+                File.WriteAllText(final, "proof");
+                w.Model.Collect([final, review]);
+                Until(() => w.Model.Items.All(e => !e.Pending));
+                Snapshot("long", 2);
+                Require(w.PrivacyText.IsVisible);
+                var names = Children<TextBlock>(w.Files).Where(t => t.Name == "Filename" && t.IsVisible).ToArray();
+                Require(names.Any(x => x.Text.Contains("…") && x.Text.EndsWith(".pdf")));
+                var check = w.AllBox.TranslatePoint(new Point(w.AllBox.ActualWidth, 0), w.Surface);
+                var zip = w.ZipButton.TranslatePoint(new Point(0, 0), w.Surface);
+                Require(check.X < zip.X, "Footer controls overlap in the minimum window");
+                Click(w.MoreButton); Snapshot("more-small", 1.5); AssertInside(w.MoreFlyout, w.Surface);
+                Click(w.SettingsButton); Snapshot("settings-small", 1.5); AssertInside(w.SaveSettingsButton, w.Surface); Click(w.CancelPreferences);
+                Click(w.ZipButton); Snapshot("zip-small", 1.5); AssertInside(w.SaveZip, w.Surface); Click(w.CancelZip);
+                Click(w.AllTabsButton); Click(w.EditTabButton); Snapshot("manage-small", 1.5);
+                AssertInside(w.SaveTabButton, w.Surface); AssertInside(w.DeleteTabButton, w.Surface);
             }
             finally { w.Close(); }
         });

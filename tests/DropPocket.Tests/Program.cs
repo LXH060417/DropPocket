@@ -54,6 +54,7 @@ internal static partial class Program
         OrganizerChecks();
         ArchiveChecks();
         WorkspaceChecks();
+        MinimalChecks();
         PickerChecks();
         RegressionChecks();
         TransferChecks();

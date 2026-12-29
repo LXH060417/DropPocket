@@ -1,22 +1,25 @@
 # DropPocket for Windows
 
-[简体中文](../README.md) · [Portable ZIP](https://github.com/LXH060417/DropPocket/releases/download/v0.3.0/DropPocket-0.3.0-win-x64.zip) · [Visual walkthrough](https://github.com/LXH060417/DropPocket/releases/download/v0.3.0/DropPocket-0.3.0-demo.mp4) · [Release notes and checksum](https://github.com/LXH060417/DropPocket/releases/tag/v0.3.0)
+[简体中文](../README.md) · [Portable ZIP](https://github.com/LXH060417/DropPocket/releases/download/v0.4.0/DropPocket-0.4.0-win-x64.zip) · [Visual walkthrough](https://github.com/LXH060417/DropPocket/releases/download/v0.4.0/DropPocket-0.4.0-demo.mp4) · [Release notes and checksum](https://github.com/LXH060417/DropPocket/releases/tag/v0.4.0)
 
 Collect local files and folders from several locations in a floating window. Pick a subset and copy it to Windows File Explorer, or save it as a ZIP. The originals stay in place.
 
-<p>
-  <img src="media/selected.png" width="335" alt="Three of five documents selected in the active pocket">
-  <img src="media/zip.png" width="335" alt="Saving the selection to a new ZIP in dark mode">
-</p>
+![The empty pocket and a five-item selection with two identical file names](media/overview.png)
 
 ## Quick start
 
 Extract the complete win-x64 archive and run `DropPocket.exe`. It bundles the runtime and needs no installer. This Windows 11 x64 preview is unsigned. The interface is in Simplified Chinese.
 
 1. Drag files from Explorer into the pocket. `Ctrl+O` opens files, `Ctrl+Shift+O` opens folders and `Ctrl+V` imports a copied file list. Cut items and plain text are ignored.
-2. Click rows to toggle selection. Drag the dotted grip to reorder. Right-click to show the source. `Ctrl+N` adds a pocket, `Ctrl+Tab` switches between pockets. Each of the nine possible pockets keeps its own selection and removal undo.
+2. Click rows to toggle selection. Hover over the row and drag the dots at the left to reorder. Right-click to show the source. `Ctrl+N` adds a pocket, `Ctrl+Tab` switches between pockets. Each of the nine possible pockets keeps its own selection and removal undo.
 3. Drag a checked row or the blue handle into a destination folder, or press `Ctrl+S`. Only Copy is offered. Check the destination in Explorer. Windows handles collisions and permissions.
 4. Press `Ctrl+Shift+Z` to create a ZIP. Duplicate names are numbered. Existing archives are preserved. The optional relative-path mode can reveal folder names. Review your archive before sharing.
+
+## A quieter view in v0.4
+
+The default list shows a single line per item. When names match, the trailing folder label distinguishes their sources. Long names keep their extension when space allows. Hover for the full path, or press `Ctrl+D` to toggle folder summaries, sizes and selected totals. Details are off at launch.
+
+Click the name in the top-left to switch, add or manage pockets. Press `F2` to edit the active pocket. The arrow beside **选择文件** offers folders and paste. Once the list contains files, use **+** to add more. The **…** menu contains pinning, mini mode, details, list actions, settings and help.
 
 ## Working with the window
 
@@ -39,5 +42,7 @@ dotnet run --project src/DropPocket -c Release
 dotnet run --project tests/DropPocket.Tests -c Release -- --shell
 ./tools/publish.ps1 -ShellTests
 ```
+
+To package without opening the portable app, add `-NoLaunch` to the publishing command. The layout checks use a hidden rendering surface.
 
 See [verification](verification.md) for integration and portable build checks. [MIT license](../LICENSE), LXH. Runtime notices ship in the `licenses` directory. This independent Windows project has no affiliation with similarly named apps.

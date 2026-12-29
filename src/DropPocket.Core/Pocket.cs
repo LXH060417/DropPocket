@@ -13,7 +13,8 @@ public sealed record Transfer(string[] Paths, int Blocked)
 
 public sealed class Entry : INotifyPropertyChanged
 {
-    private bool _selected = true, _sameName;
+    private bool _selected = true;
+    private string _sourceHint = "";
     private Problem _problem;
     private long? _size;
     internal Entry(string path, bool directory)
@@ -67,10 +68,18 @@ public sealed class Entry : INotifyPropertyChanged
             Changed(nameof(Problem)); Changed(nameof(IsBroken)); Changed(nameof(SizeText));
         }
     }
-    public bool SameName
+    public bool SameName => SourceHint.Length != 0;
+    public string SourceHint
     {
-        get => _sameName;
-        internal set { if (_sameName == value) return; _sameName = value; Changed(nameof(SameName)); }
+        get => _sourceHint;
+        internal set
+        {
+            if (_sourceHint == value) return;
+            bool duplicate = SameName;
+            _sourceHint = value;
+            Changed(nameof(SourceHint));
+            if (duplicate != SameName) Changed(nameof(SameName));
+        }
     }
     public bool IsBroken => Problem != Problem.None;
     public bool Pending => IsFolder && !IsBroken && !Size.HasValue;
@@ -144,9 +153,27 @@ public sealed class Pocket
 
     private void MarkNames()
     {
-        var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in _items) seen[item.Name] = seen.GetValueOrDefault(item.Name) + 1;
-        foreach (var item in _items) item.SameName = seen[item.Name] > 1;
+        // Expand the directory suffix only where the shorter one is ambiguous.
+        // Keep the default list to one name per file, even for deep folder trees.
+        foreach (var group in _items.GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            if (group.Count() == 1) { group.First().SourceHint = ""; continue; }
+            var unresolved = group.Select(e => (Entry: e, Parts: e.Folder.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))).ToList();
+            for (int depth = 1; unresolved.Count > 0; depth++)
+            {
+                var groups = unresolved.GroupBy(p => string.Join(Path.DirectorySeparatorChar,
+                    p.Parts.AsSpan(Math.Max(0, p.Parts.Length - depth))), StringComparer.OrdinalIgnoreCase);
+                var remaining = new List<(Entry Entry, string[] Parts)>();
+                foreach (var set in groups)
+                {
+                    if (set.Count() == 1) set.First().Entry.SourceHint = set.Key;
+                    else if (set.All(x => x.Parts.Length <= depth))
+                        foreach (var item in set) item.Entry.SourceHint = item.Entry.Folder;
+                    else remaining.AddRange(set);
+                }
+                unresolved = remaining;
+            }
+        }
     }
 
     private void Attach(Entry entry)

@@ -1,92 +1,85 @@
 # DropPocket · 文件口袋
 
-封面在桌面，正文在文档里，附件还在下载目录？把它们分次拖进一个小窗，勾选后一起复制，或直接打成 ZIP。原件留在原处。
+从不同文件夹收集文件，勾选后一起复制或打包。原件留在原处。
 
-**[下载 Windows 便携版](https://github.com/LXH060417/DropPocket/releases/download/v0.3.0/DropPocket-0.3.0-win-x64.zip)**　·　[操作图解视频](https://github.com/LXH060417/DropPocket/releases/download/v0.3.0/DropPocket-0.3.0-demo.mp4)　·　[版本说明和校验值](https://github.com/LXH060417/DropPocket/releases/tag/v0.3.0)　·　[English](docs/README.en.md)
+**[下载 Windows 便携版](https://github.com/LXH060417/DropPocket/releases/download/v0.4.0/DropPocket-0.4.0-win-x64.zip)**　·　[40 秒操作图解](https://github.com/LXH060417/DropPocket/releases/download/v0.4.0/DropPocket-0.4.0-demo.mp4)　·　[版本说明和校验值](https://github.com/LXH060417/DropPocket/releases/tag/v0.4.0)　·　[English](docs/README.en.md)
 
-<p>
-  <img src="docs/media/selected.png" alt="三个独立口袋，五份来自不同文件夹的文件，其中三份已勾选" width="342">
-  <img src="docs/media/zip.png" alt="深色模式下把选中的三项保存为 ZIP，可选保留相对来源目录" width="342">
-</p>
+![空口袋与文件清单。普通文件只占一行，两份同名的作品封面分别显示来源](docs/media/overview.png)
 
-## 先用样例试一次
+## 第一次使用
 
-1. 下载 `DropPocket-0.3.0-win-x64.zip`，完整解压到本地目录，双击 **DropPocket.exe**。适用 Windows 11 x64，自带 .NET 运行库。当前为未签名预发布版。GitHub 下方的 **Source code** 供开发使用。
-2. 打开包内的“试用样例”。从 **01-设计** 拖入 `作品封面.png`，再从 **02-文档** 拖入 `交付清单.csv`。也可以按 `Ctrl+O` 选文件，或在资源管理器中复制后回到口袋按 `Ctrl+V`。
-3. 点击文件行切换勾选。按住蓝色区域或已勾选的行，拖到 **03-接收位置**。也可以点 **复制到…**，直接选择这个文件夹。到目标位置核对两个副本。
-4. 清单还在。点击 **打包 ZIP**，选一个新文件名。把两份 `交付说明.txt` 也收进来试试，重名的那一份会在包内自动加上编号。
+下载 `DropPocket-0.4.0-win-x64.zip`，完整解压，双击 **DropPocket.exe**。适用 Windows 11 x64，自带 .NET 运行库。当前为未签名的公开测试版。
 
-> 口袋只在本次运行期间记住路径。要继续收集，请最小化或收为迷你口袋。**退出会清空所有口袋**，磁盘上的原件和已输出的副本都会保留。
+1. **收集**　从“试用样例”中的“01-设计”和“02-文档”各拖入一份文件，也可以用 `Ctrl+O` 选择，或复制后回到口袋按 `Ctrl+V`。
+2. **核对**　点文件名切换勾选。重名时看右侧的来源。悬停可看完整路径，按 `Ctrl+D` 展开或收起所有路径摘要和大小统计。
+3. **交付**　按住右下角的蓝色按钮拖到“03-接收位置”，也可以点 **复制到**，完成后到目标文件夹核对。需要附件时点 **打包** 保存为 ZIP。
 
-## 整理与交付
+**最小化保留清单，退出清空所有口袋。** 口袋只记路径，取用的是文件的当前内容。勾选整个文件夹会包含隐藏项。
 
-| 想做的事 | 操作 |
+## 功能在哪里
+
+| 位置 | 可以做什么 |
 | --- | --- |
-| 区分不同交付 | 点 `+` 新建口袋，最多同时使用 9 个。点 `…` 可改名、换色或转移勾选记录。标签放不下时用向下箭头查看全部 |
-| 核对文件来源 | 同一路径自动去重，同名文件分别标记。悬停查看路径，右键定位原件，拖行首六个圆点排序 |
-| 暂时让出桌面 | 拖标题栏贴近屏幕左右边缘，移开鼠标后约 3 秒收起。悬停、单击或拖入即可展开。图钉控制置顶 |
-| 保留整套资料 | 选择本地文件夹，等待大小统计完成。压缩包保留所选目录的内部结构和空文件夹。可额外保留相对来源目录 |
-| 处理失效项 | 选中的文件消失时暂停本批。点“重选”找回原件，或取消勾选、移除该项。`F5` 重新检查并统计 |
-| 取消选择 | 在系统窗口点“取消”、点 × 或按 `Esc`。如果窗口无响应，切回文件口袋，点击 **取消选择**，清单和勾选状态都会保留 |
+| 左上角的名称 | 切换、新建或管理口袋。最多 9 个，各自保留勾选与撤销记录 |
+| 选择文件旁的箭头 / 右上角 `+` | 添加文件夹、粘贴。已有文件时，`+` 也可以继续添加文件 |
+| 右上角 `…` | 置顶、迷你模式、显示详情、复查、清空、偏好设置和帮助 |
+| 文件行 | 悬停后拖左侧圆点排序，点右侧 × 移除。右键可定位或调整顺序 |
+| 窗口边缘 | 拖动标题栏靠近屏幕左右边缘可停靠，鼠标移开约 3 秒后收起。悬停、点击或拖入可展开 |
+
+<details>
+<summary>查看详情模式、深色外观和口袋管理</summary>
 
 <p>
-  <img src="docs/media/manage.png" alt="管理口袋的名称、颜色与跨口袋转移" width="342">
-  <img src="docs/media/picker.png" alt="文件选择窗口无响应时，切回文件口袋使用取消选择按钮" width="342">
+  <img src="docs/media/details.png" alt="详情模式显示来源、大小和已选统计" width="325">
+  <img src="docs/media/dark.png" alt="深色模式" width="325">
+</p>
+<p>
+  <img src="docs/media/pockets.png" alt="名称下拉列表中的切换、新建和管理入口" width="325">
+  <img src="docs/media/manage.png" alt="改名、换色和转移所选记录" width="325">
 </p>
 
-## 快捷键
+</details>
+
+<details>
+<summary>常用快捷键</summary>
 
 | 操作 | 快捷键 |
 | --- | --- |
-| 选择文件 / 文件夹 | `Ctrl+O` / `Ctrl+Shift+O` |
-| 粘贴资源管理器中复制的项目 | `Ctrl+V` |
-| 全选或取消全选 | `Ctrl+A` |
-| 复制到文件夹 / 打包 ZIP | `Ctrl+S` / `Ctrl+Shift+Z` |
-| 移除勾选记录 / 撤销最近一次移除 | `Delete` / `Ctrl+Z` |
-| 新建 / 切换口袋 | `Ctrl+N` / `Ctrl+Tab` 或 `Ctrl+1` 至 `Ctrl+9` |
-| 切换迷你模式 / 运行中全局唤出 | `Ctrl+M` / `Ctrl+Alt+P` |
-| 偏好设置 / 帮助 / 复查来源 | `Ctrl+,` / `F1` / `F5` |
-| 取消拖动、选择、排序或打包 | `Esc` |
+| 添加文件 / 文件夹 / 粘贴复制的项目 | `Ctrl+O` / `Ctrl+Shift+O` / `Ctrl+V` |
+| 显示或隐藏详情 / 检查来源 | `Ctrl+D` / `F5` |
+| 全选或取消全选 / 移除记录 / 撤销移除 | `Ctrl+A` / `Delete` / `Ctrl+Z` |
+| 复制到 / 打包 ZIP | `Ctrl+S` / `Ctrl+Shift+Z` |
+| 新建口袋 / 管理当前口袋 | `Ctrl+N` / `F2` |
+| 切换口袋 | `Ctrl+Tab` 或 `Ctrl+1` 至 `Ctrl+9` |
+| 迷你口袋 / 唤出正在运行的程序 | `Ctrl+M` / `Ctrl+Alt+P` |
+| 偏好设置 / 帮助 / 取消当前操作 | `Ctrl+,` / `F1` / `Esc` |
 
-全局快捷键被占用时可从托盘打开。偏好设置支持浅色、深色、跟随系统，也能关闭吸附、自动收起、托盘或全局快捷键。
-
-<details>
-<summary>查看更多界面</summary>
-
-<p>
-  <img src="docs/media/empty.png" alt="等待拖入的空口袋" width="320">
-  <img src="docs/media/dark.png" alt="深色模式" width="320">
-</p>
-<p>
-  <img src="docs/media/undo.png" alt="撤销误移除的记录" width="320">
-  <img src="docs/media/missing.png" alt="选中的路径失效后暂停交付" width="320">
-</p>
-<p>
-  <img src="docs/media/settings.png" alt="外观和桌面偏好设置" width="320">
-  <img src="docs/media/mini.png" alt="只显示图标和数量的迷你口袋" width="76">
-</p>
 </details>
 
-## 交付前请留意
+<details>
+<summary>交付、取消与隐私</summary>
 
-- **文件夹按整体处理，包括隐藏项目。** 同时勾选文件夹与子项只交付一份。若清单里某个子项已取消勾选，上级文件夹仍勾选，复制和打包都会暂停。只发部分内容时请先取消勾选上级文件夹。移除清单记录不会改变目录内容。
-- **来源可能变化。** 口袋指向路径上的当前内容，不能用作备份。文件夹有变动时先按 `F5`。保留相对来源目录可能暴露私人目录名，分享 ZIP 前请检查内容。
-- **复制交给 Windows。** 仅请求复制。拖出时按 Shift 或 Alt 会取消本次拖出。重名、权限、进度和最终结果由系统处理，请在目标文件夹确认。ZIP 另走本地打包流程，不覆盖已有文件，不能保存到正在打包的目录内。
-- **支持普通本地文件与文件夹。** 来源不支持磁盘根目录、网络位置、符号链接、重解析点、云端占位符和虚拟附件。主要接收端为 Windows 文件资源管理器。
-- **本地使用。** 应用不需要账号，不上传清单，不采集遥测。仅按下粘贴快捷键时读取文件列表，忽略普通文字与剪切项。保存偏好时仅将显示和操作选项写到 `%LOCALAPPDATA%\LXH\DropPocket\preferences.json`。系统可能有自己的最近访问记录，运行组件可能解包至临时目录。
+- 只支持普通本地文件和文件夹。来源不支持磁盘根目录、网络位置、符号链接、重解析点、云端占位符及虚拟附件。主要接收端为 Windows 文件资源管理器。
+- 拖出只请求 Windows 复制。拖出时按 Shift 或 Alt 会取消。重名、权限、进度和最终结果由系统处理。文件可能变化，请自行备份并核对副本。
+- 同一路径去重。勾选整个文件夹与其中的文件只交付一份。若清单里一个子项已取消勾选，上级文件夹仍勾选，复制和打包会暂停。只发部分内容请取消勾选上级文件夹。移除记录不改变目录内容。
+- 选中的文件失效时整批暂停，可重选来源或取消勾选。按 `F5` 重新统计。文件选择窗口无响应时，切回口袋点击 **取消选择**。
+- ZIP 内的重名项目自动编号，已选文件夹内部的结构和空目录保留。附加的相对来源目录可能包含私人目录名。ZIP 不能保存到正在打包的目录内，也不会覆盖已有文件。
+- 清单、口袋名、撤销记录和详情模式都只在本次运行中保留。保存偏好时写入 `%LOCALAPPDATA%\LXH\DropPocket\preferences.json`。没有账号、同步或遥测。只在发起粘贴时读取文件列表，忽略文字和剪切项。Windows 可能有自己的访问记录，运行组件可能解包至临时目录。
 
-## 从源码运行
+</details>
 
-Windows x64 上使用 .NET 10 SDK。构建便携包另需 PowerShell 7，首次构建需要获取微软运行库。
+## 开发
+
+Windows x64、.NET 10 SDK、PowerShell 7。首次打包需要获取微软运行库。
 
 ```powershell
 dotnet run --project src/DropPocket -c Release
-dotnet run --project tests/DropPocket.Tests -c Release -- --shell
+dotnet run --project tests/DropPocket.Tests -c Release -- --render artifacts/screens
 ./tools/publish.ps1 -ShellTests
 ```
 
-打包脚本在 `artifacts` 下生成便携目录、ZIP 和 SHA-256 校验文件，并从解压件检查启动。重复打包可用 `-OutputRoot` 指定新目录。
+脚本生成便携目录、ZIP 和 SHA-256 校验文件。用 `-OutputRoot` 指定新目录，`-NoLaunch` 跳过启动便携程序的检查。GitHub 发布页的 **Source code** 供开发使用。
 
-[测试范围与复测步骤](docs/verification.md)　·　[贡献指南](CONTRIBUTING.md)　·　[版本记录](CHANGELOG.md)　·　[快速上手](docs/快速上手.txt)
+[测试和复测步骤](docs/verification.md)　·　[贡献指南](CONTRIBUTING.md)　·　[版本记录](CHANGELOG.md)　·　[快速上手](docs/快速上手.txt)
 
-作者 **LXH**。代码与原创图标采用 [MIT 许可](LICENSE)。便携包的 `licenses` 目录另附微软运行库许可和第三方声明。本项目为独立的 Windows 实现，与其他平台的同名应用无关联。
+作者 **LXH**。源代码与原创图标采用 [MIT 许可](LICENSE)。便携包的 `licenses` 目录附微软运行库许可和第三方声明。本项目是独立的 Windows 实现，与其他平台的同名应用无关联。
