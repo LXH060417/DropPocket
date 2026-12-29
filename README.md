@@ -2,40 +2,40 @@
 
 从不同文件夹收集文件，勾选后一起复制或打包。原件留在原处。
 
-**[下载 Windows 便携版](https://github.com/LXH060417/DropPocket/releases/download/v0.4.0/DropPocket-0.4.0-win-x64.zip)**　·　[40 秒操作图解](https://github.com/LXH060417/DropPocket/releases/download/v0.4.0/DropPocket-0.4.0-demo.mp4)　·　[版本说明和校验值](https://github.com/LXH060417/DropPocket/releases/tag/v0.4.0)　·　[English](docs/README.en.md)
+**[下载 Windows 便携版](https://github.com/LXH060417/DropPocket/releases/download/v0.5.0/DropPocket-0.5.0-win-x64.zip)**　·　[28 秒操作图解](https://github.com/LXH060417/DropPocket/releases/download/v0.5.0/DropPocket-0.5.0-demo.mp4)　·　[版本说明和校验值](https://github.com/LXH060417/DropPocket/releases/tag/v0.5.0)　·　[English](docs/README.en.md)
 
 ![空口袋与文件清单。普通文件只占一行，两份同名的作品封面分别显示来源](docs/media/overview.png)
 
-## 第一次使用
+## 先试一次
 
-下载 `DropPocket-0.4.0-win-x64.zip`，完整解压，双击 **DropPocket.exe**。适用 Windows 11 x64，自带 .NET 运行库。当前为未签名的公开测试版。
+下载 `DropPocket-0.5.0-win-x64.zip`，完整解压后运行 **DropPocket.exe**。Windows 11 x64 公开测试版，自带 .NET 运行库，未做代码签名。
 
-1. **收集**　从“试用样例”中的“01-设计”和“02-文档”各拖入一份文件，也可以用 `Ctrl+O` 选择，或复制后回到口袋按 `Ctrl+V`。
-2. **核对**　点文件名切换勾选。重名时看右侧的来源。悬停可看完整路径，按 `Ctrl+D` 展开或收起所有路径摘要和大小统计。
-3. **交付**　按住右下角的蓝色按钮拖到“03-接收位置”，也可以点 **复制到**，完成后到目标文件夹核对。需要附件时点 **打包** 保存为 ZIP。
+1. **收集**　拖入文件或文件夹。也可以点空口袋选文件，或用右上角的 `+` 添加更多项目。
+2. **勾选**　点击文件名切换勾选。`3 / 5` 表示共五项，已选三项。重名时看右侧来源，按 `Ctrl+D` 查看路径摘要和大小。
+3. **交付**　按住 **拖出** 按钮拖到目标文件夹。单击同一按钮可选 **复制到…** 或 **打包 ZIP…**。
 
-**最小化保留清单，退出清空所有口袋。** 口袋只记路径，取用的是文件的当前内容。勾选整个文件夹会包含隐藏项。
-
-## 功能在哪里
-
-| 位置 | 可以做什么 |
-| --- | --- |
-| 左上角的名称 | 切换、新建或管理口袋。最多 9 个，各自保留勾选与撤销记录 |
-| 选择文件旁的箭头 / 右上角 `+` | 添加文件夹、粘贴。已有文件时，`+` 也可以继续添加文件 |
-| 右上角 `…` | 置顶、迷你模式、显示详情、复查、清空、偏好设置和帮助 |
-| 文件行 | 悬停后拖左侧圆点排序，点右侧 × 移除。右键可定位或调整顺序 |
-| 窗口边缘 | 拖动标题栏靠近屏幕左右边缘可停靠，鼠标移开约 3 秒后收起。悬停、点击或拖入可展开 |
+**最小化保留清单，退出会清空所有口袋。** 口袋只记路径。勾选整个文件夹时会包含隐藏项。
 
 <details>
-<summary>查看详情模式、深色外观和口袋管理</summary>
+<summary>从 v0.4 升级后，功能在哪里？</summary>
+
+| 位置 | 操作 |
+| --- | --- |
+| 左上角口袋图标 | 切换、新建或管理口袋。最多 9 个 |
+| 右上角 `+` | 添加文件、文件夹，粘贴已复制的项目 |
+| 右上角 `…` | 置顶、迷你模式、详情、复查、撤销、清空、设置和帮助 |
+| 文件行 | 悬停看完整路径，拖左侧圆点排序，点右侧 × 移除。右键可定位或调整顺序 |
+| 左下角数字 | 已选数 / 总数，点击全选或取消全选 |
+| 右下角蓝色按钮 | 按住拖出，单击复制到文件夹或打包 ZIP |
+| 屏幕边缘 | 拖动标题栏停靠。移开鼠标约 3 秒收起，悬停、点击或拖入可展开 |
 
 <p>
-  <img src="docs/media/details.png" alt="详情模式显示来源、大小和已选统计" width="325">
-  <img src="docs/media/dark.png" alt="深色模式" width="325">
+  <img src="docs/media/actions.png" alt="单击拖出按钮选择复制位置或打包 ZIP" width="324">
+  <img src="docs/media/details.png" alt="按 Ctrl+D 核对路径与大小" width="324">
 </p>
 <p>
-  <img src="docs/media/pockets.png" alt="名称下拉列表中的切换、新建和管理入口" width="325">
-  <img src="docs/media/manage.png" alt="改名、换色和转移所选记录" width="325">
+  <img src="docs/media/pockets.png" alt="从左上角切换和管理口袋" width="324">
+  <img src="docs/media/dark.png" alt="深色外观" width="324">
 </p>
 
 </details>
