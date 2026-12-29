@@ -42,6 +42,7 @@ internal static partial class Program
         });
         PocketChecks();
         UiChecks();
+        DesktopChecks();
         TransferChecks();
         RefinementChecks();
         int render = Array.IndexOf(args, "--render");

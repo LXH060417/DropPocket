@@ -3,6 +3,9 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <!-- WPF owns the process DPI manifest. Forms is used only for the tray icon. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <AssemblyName>DropPocket</AssemblyName>
     <Product>DropPocket for Windows</Product>
     <Description>分次收集文件，拖出所选项目进行复制。仅暂存路径。</Description>
@@ -15,6 +18,8 @@
     <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
   <ItemGroup>
+    <Using Remove="System.Windows.Forms"/>
+    <Using Remove="System.Drawing"/>
     <ProjectReference Include="../DropPocket.Core/DropPocket.Core.csproj" />
     <InternalsVisibleTo Include="DropPocket.Tests" />
   </ItemGroup>

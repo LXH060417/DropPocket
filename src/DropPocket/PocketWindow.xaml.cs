@@ -27,6 +27,7 @@ public partial class PocketWindow : Window
     public PocketWindow()
     {
         InitializeComponent();
+        SetUpPocketMode();
         Files.ItemsSource = Model.Items;
         Model.Changed += OnListChanged;
         _notice.Tick += Dismiss;
@@ -58,6 +59,7 @@ public partial class PocketWindow : Window
     private void OnListChanged(object? sender, EventArgs args)
     {
         int count = Model.Items.Count, selected = Model.SelectedCount;
+        MiniCount.Text = count>999 ? "999+" : $"{count} 项";
         bool empty = count == 0;
         EmptyView.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         ExportBar.Visibility = Handle.Visibility = ListViewPane.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
@@ -71,7 +73,7 @@ public partial class PocketWindow : Window
     private void UpdatePin()
     {
         PinButton.Foreground = Topmost ? (Brush)Resources["Accent"] : (Brush)Resources["Mute"];
-        PinButton.Background = Topmost ? new SolidColorBrush(Color.FromRgb(225, 234, 255)) : Brushes.Transparent;
+        PinButton.Background = Topmost ? (Brush)Resources["Pill"] : Brushes.Transparent;
         string label = Topmost ? "已置顶，点击取消置顶" : "点击置顶";
         PinButton.ToolTip = label;
         AutomationProperties.SetName(PinButton, label);
@@ -92,9 +94,8 @@ public partial class PocketWindow : Window
         UndoButton.Visibility = Visibility.Collapsed;
         StatusText.Text = text;
         StatusBar.ToolTip = text;
-        StatusBar.Background = warning ? new SolidColorBrush(Color.FromRgb(255, 243, 221))
-                                     : new SolidColorBrush(Color.FromRgb(231, 239, 255));
-        StatusText.Foreground = warning ? new SolidColorBrush(Color.FromRgb(133, 67, 5)) : (Brush)Resources["Accent"];
+        StatusBar.Background=(Brush)Resources[warning?"WarnBg":"Pill"];
+        StatusText.Foreground=(Brush)Resources[warning?"WarnInk":"Accent"];
         StatusBar.Visibility = Visibility.Visible;
         _notice.Interval = TimeSpan.FromSeconds(warning ? 8 : 4);
         _notice.Start();
@@ -162,6 +163,7 @@ public partial class PocketWindow : Window
 
     private void DragOverPocket(object sender, DragEventArgs e)
     {
+        if (Compact && !_dragging) Expand();
         bool ok = MayReceive(e.Data, e.AllowedEffects);
         e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
@@ -178,13 +180,20 @@ public partial class PocketWindow : Window
         e.Handled = true;
     }
 
-    private void HideDropZone() => DropZone.Visibility = Visibility.Collapsed;
+    private void HideDropZone() { DropZone.Visibility = Visibility.Collapsed; ScheduleFold(); }
 
     private void DropInPocket(object sender, DragEventArgs e)
     {
         HideDropZone();
         e.Effects = Receive(e.Data, e.AllowedEffects);
         e.Handled = true;
+    }
+
+    private bool? ChooseModal(CommonDialog dialog)
+    {
+        _choosing=true;
+        try { return dialog.ShowDialog(this); }
+        finally { _choosing=false;ScheduleFold(); }
     }
 
     private void ChooseDestination(object sender, RoutedEventArgs e)
@@ -202,7 +211,7 @@ public partial class PocketWindow : Window
                 DereferenceLinks = false,
                 Multiselect = false
             };
-            if (dialog.ShowDialog(this) == true) SendToFolder(dialog.FolderName);
+            if (ChooseModal(dialog) == true) SendToFolder(dialog.FolderName);
         }
         catch (Exception ex) when (IsDropError(ex))
         {
@@ -246,7 +255,7 @@ public partial class PocketWindow : Window
                 CheckFileExists = true,
                 DereferenceLinks = false
             };
-            return dialog.ShowDialog(this) == true ? dialog.FileNames : null;
+            return ChooseModal(dialog) == true ? dialog.FileNames : null;
         }
         catch (Exception ex) when (IsDropError(ex))
         {
@@ -333,11 +342,13 @@ public partial class PocketWindow : Window
     private void CloseDialog(object? sender, RoutedEventArgs? e)
     {
         Overlay.Visibility = Visibility.Collapsed;
+        SettingsLayer.Visibility = Visibility.Collapsed;
         _showing = false;
         _pendingClear = false;
         MainPanel.IsEnabled = true;
         if (_lastFocused is UIElement { IsVisible: true } el) el.Focus();
         _lastFocused = null;
+        ScheduleFold();
     }
 
     private void AcceptDialog(object sender, RoutedEventArgs e)
@@ -361,7 +372,10 @@ public partial class PocketWindow : Window
             return;
         }
         var ctrl = Keyboard.Modifiers == ModifierKeys.Control;
-        if (e.Key == Key.O && ctrl) ChooseFiles(this, e);
+        if (ctrl && e.Key==Key.M) { ToggleMini(this,e);e.Handled=true;return; }
+        if (Compact) Expand();
+        if (e.Key==Key.OemComma && ctrl) ShowSettings();
+        else if (e.Key == Key.O && ctrl) ChooseFiles(this, e);
         else if (e.Key == Key.Z && ctrl) RestoreRemoved(this, e);
         else if (e.Key == Key.S && ctrl) ChooseDestination(this, e);
         else if (e.Key == Key.A && ctrl) ToggleAll(this, e);

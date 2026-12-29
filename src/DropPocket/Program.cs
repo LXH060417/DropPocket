@@ -8,6 +8,8 @@ internal static class Program
     public static void Main()
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-        app.Run(new PocketWindow());
+        var window = new PocketWindow();
+        window.EnableDesktop(Preferences.Location);
+        app.Run(window);
     }
 }
