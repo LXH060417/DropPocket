@@ -65,19 +65,20 @@ public partial class PocketWindow
             AutomationProperties.SetName(button, $"{tab.Name}，{count} 项");
         }
         string size = Model.Items.Count == 0 ? "" :
-            Model.Items.Any(x => x.Pending) ? "正在统计文件夹…" :
-            $"已选 {Entry.FormatBytes(Model.SelectedBytes)} · 共 {Entry.FormatBytes(Model.TotalBytes)}";
+            Model.Items.Any(x => x.Pending) ? "统计中…" :
+            $"{Entry.FormatBytes(Model.SelectedBytes)} / {Entry.FormatBytes(Model.TotalBytes)}";
         if (Model.UnavailableCount != 0) size = "可用项 " + Entry.FormatBytes(Model.TotalBytes);
         SizeSummary.Text = size;
-        SizeSummary.ToolTip = size;
+        SizeSummary.ToolTip = $"已选大小 / 总大小\n{size}";
         SizeSummary.Visibility = SummaryLine.Visibility = DetailsShown && Model.Items.Count != 0 ? Visibility.Visible : Visibility.Collapsed;
-        AllBox.ToolTip = $"{CountText.Text}   {size}\n全选或取消全选 (Ctrl+A)";
-        AutomationProperties.SetHelpText(AllBox, CountText.Text + " " + size);
+        AllBox.ToolTip = Model.SelectedCount == Model.Items.Count ? "取消全选 (Ctrl+A)" : "全选 (Ctrl+A)";
+        AutomationProperties.SetHelpText(AllBox, $"已选 {Model.SelectedCount} 项，共 {Model.Items.Count} 项。{size}");
         bool folder = Model.Items.Any(x => x.IsFolder && x.Selected);
-        PrivacyText.Text = folder ? "将包含文件夹内的隐藏项" : "仅暂存路径";
+        PrivacyText.Text = folder ? "将包含隐藏项" : "仅暂存路径";
         PrivacyText.Visibility = folder ? Visibility.Visible : Visibility.Collapsed;
         PrivacyText.ToolTip = "只发部分文件时，请取消勾选上级文件夹。";
-        MiniCount.ToolTip = _book.Active.Name;
+        MiniPanel.ToolTip = $"{_book.Active.Name} · {Model.Items.Count} 项，单击展开";
+        AutomationProperties.SetName(MiniPanel, MiniPanel.ToolTip.ToString());
         MeasurePending();
     }
 
@@ -92,7 +93,10 @@ public partial class PocketWindow
         TabStrip.Children.Clear();
         _tabCounts.Clear();
         NewTabButton.IsEnabled = _book.Tabs.Count < PocketBook.Limit;
-        ActiveName.Text = _book.Tabs.Count == 1 && _book.Active.Name == "默认" ? "DropPocket" : _book.Active.Name;
+        bool named = _book.Tabs.Count > 1 || _book.Active.Name != "默认";
+        ActiveName.Text = _book.Active.Name;
+        ActiveName.Visibility = named ? Visibility.Visible : Visibility.Collapsed;
+        PocketMark.Margin = new Thickness(0, 0, named ? 8 : 0, 0);
         PocketMark.Fill = Swatch(_book.Active.Color);
         AllTabsButton.ToolTip = $"{_book.Active.Name} · 切换或管理口袋 (Ctrl+Tab)";
         AutomationProperties.SetName(AllTabsButton, $"当前口袋 {_book.Active.Name}，切换或管理口袋");
@@ -191,8 +195,8 @@ public partial class PocketWindow
                     string name = _book.Tabs[index].Name;
                     CloseDialog(this, null);
                     if (moved > 0) SwitchTab(index);
-                    Say(moved == selected ? $"已将 {moved} 条记录移到“{name}”。" :
-                        $"移入 {moved} 项，{selected - moved} 项已在目标口袋，原记录保留。");
+                    Say(moved == selected ? $"已移到“{name}”" :
+                        $"移入 {moved} 项，{selected - moved} 项重复。");
                 };
                 MoveTargets.Children.Add(b);
             }
@@ -240,7 +244,7 @@ public partial class PocketWindow
         {
             var files = FileTransfer.ReadClipboard(Clipboard.GetDataObject());
             if (files.Length > 0) Collect(files);
-            else Say("请先在文件管理器里复制文件或文件夹。剪切项不会加入。");
+            else Say("请先复制文件，剪切项不会加入。");
         }
         catch (Exception error) when (IsDropError(error)) { Say("剪贴板暂时不可用，请稍后重试。", true); }
     }

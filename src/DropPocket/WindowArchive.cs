@@ -10,16 +10,23 @@ public partial class PocketWindow
 {
     private CancellationTokenSource? _archive;
     private bool _closeAfterPack;
+    private bool _zipFailed;
+    private bool _sameNameInZip;
+    private bool _containsFolder;
     private string? _archiveLocation;
 
     private void ZipSelection(object sender, RoutedEventArgs e)
     {
-        if (Busy || Model.SelectedCount == 0 || BuildPayload() == null) return;
+        if (Busy || Model.SelectedCount == 0 || BuildPayload() is not { } data) return;
+        var paths = data.GetFileDropList().Cast<string>().ToArray();
+        _sameNameInZip = paths.Select(System.IO.Path.GetFileName).Distinct(StringComparer.OrdinalIgnoreCase).Count() != paths.Length;
+        _containsFolder = Model.Items.Any(e => e.Selected && e.IsFolder);
+        _zipFailed = false;
         _showing = true;
         _lastFocused = Keyboard.FocusedElement;
         MainPanel.IsEnabled = false;
         ZipLayer.Visibility = Visibility.Visible;
-        ZipTitle.Text = "打包为 ZIP";
+        ZipTitle.Text = "打包 ZIP";
         ZipSummary.Text = $"{Model.SelectedCount} 项 · {Entry.FormatBytes(Model.SelectedBytes)}";
         ZipHint.Foreground = (System.Windows.Media.Brush)Resources["Mute"];
         Preserve.IsChecked = false;
@@ -28,22 +35,23 @@ public partial class PocketWindow
         ZipInfo.Text = "";
         UpdateZipHint();
         CancelZip.Content = "取消";
-        SaveZip.Content = "选择位置";
+        SaveZip.Content = "保存到…";
         SaveZip.Focus();
     }
 
     private void PathOptionChanged(object sender, RoutedEventArgs e)
     {
-        if (_archive == null && ZipTitle.Text == "打包为 ZIP") UpdateZipHint();
+        if (_archive == null && !_zipFailed) UpdateZipHint();
     }
 
     private void UpdateZipHint()
     {
-        string info = Preserve.IsChecked == true
-            ? "将包含来源目录名，分享前请核对。"
-            : "包内重名自动编号，不覆盖现有 ZIP。";
-        if (Model.Items.Any(x => x.Selected && x.IsFolder)) info += "\n将一并打包文件夹内的隐藏项。";
-        ZipHint.Text = info;
+        List<string> hints = [];
+        if (Preserve.IsChecked == true) hints.Add("将保留来源目录名");
+        else if (_sameNameInZip) hints.Add("重名项自动编号");
+        if (_containsFolder) hints.Add("含隐藏项");
+        ZipHint.Text = string.Join(" · ", hints);
+        ZipHint.Visibility = hints.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private async void SaveArchive(object sender, RoutedEventArgs e)
@@ -68,6 +76,7 @@ public partial class PocketWindow
         ZipInfo.Text = "正在核对来源…";
         ZipTitle.Text = "正在打包";
         CancelZip.Content = "取消打包";
+        ZipHint.Visibility = Visibility.Collapsed;
         ZipProgress.IsIndeterminate = true;
         ZipProgress.Visibility = Visibility.Visible;
         var progress = new Progress<PackingProgress>(info =>
@@ -91,19 +100,21 @@ public partial class PocketWindow
         catch (OperationCanceledException)
         {
             CloseDialog(this, null);
-            Say("打包已取消，原文件和清单都保留。");
+            Say("已取消，清单保留。");
         }
         catch (Exception ex) when (IsDropError(ex) || ex is OverflowException)
         {
             ZipProgress.Visibility = Visibility.Collapsed;
-            ZipTitle.Text = "未能完成打包";
+            _zipFailed = true;
+            ZipHint.Visibility = Visibility.Visible;
+            ZipTitle.Text = "打包失败";
             ZipHint.Foreground = (System.Windows.Media.Brush)Resources["WarnInk"];
-            ZipHint.Text = ex is UnauthorizedAccessException ? "不能读取所选内容或写入目标位置。请检查权限。"
+            ZipHint.Text = ex is UnauthorizedAccessException ? "请检查读写权限。"
                 : File.Exists(destination) ? "文件名已存在，请换一个名称。"
-                : "检查来源是否已变更、被占用或不可访问，以及目标磁盘的剩余空间。不要把 ZIP 存在选中的文件夹内。";
+                : "请检查来源和剩余空间，另选所选目录以外的位置。";
             ZipInfo.Text = "";
             SaveZip.IsEnabled = Preserve.IsEnabled = CancelZip.IsEnabled = true;
-            SaveZip.Content = "重新选择位置…";
+            SaveZip.Content = "另存到…";
             CancelZip.Content = "取消";
         }
         finally
@@ -118,7 +129,7 @@ public partial class PocketWindow
         if (_archive == null) { CloseDialog(this, null); return; }
         _archive.Cancel();
         CancelZip.IsEnabled = false;
-        ZipInfo.Text = "正在取消并清理临时文件…";
+        ZipInfo.Text = "正在取消…";
     }
     private void GuardArchiveClose(object? sender, CancelEventArgs e)
     {

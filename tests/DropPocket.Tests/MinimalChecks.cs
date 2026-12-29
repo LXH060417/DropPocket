@@ -10,25 +10,25 @@ internal static partial class Program
 {
     private static void MinimalChecks()
     {
-        Check("The first view has one way to browse, no toolbar rows and no technical footer", () =>
+        Check("The first view has one central target, no toolbar rows or technical footer", () =>
         {
             var w = new PocketWindow();
             Require(w.AddButton.Visibility == Visibility.Visible);
-            Require(Control<Button>(w, "AddMenuButton").Visibility == Visibility.Collapsed);
+            Require(Control<Button>(w, "AddMenuButton").Visibility == Visibility.Visible);
             Require(w.SizeSummary.Visibility == Visibility.Collapsed && w.PrivacyText.Visibility == Visibility.Collapsed);
             Require(Control<Grid>(w, "FlyoutLayer").Visibility == Visibility.Collapsed);
             Require(w.ExportBar.Visibility == Visibility.Collapsed);
             Require(w.AllTabsButton.Visibility == Visibility.Visible);
             w.Close();
         });
-        Check("The two add menus share the file/folder commands and support recovery", () =>
+        Check("The plus button offers the same commands before and after collecting", () =>
         {
             using var sample = new FileSample();
             var w = new PocketWindow();
             var layer = Control<Grid>(w, "FlyoutLayer");
             PickKind? choice = null;
             w.Picker = (kind, t) => { choice = kind; return Task.FromResult(kind == PickKind.Files ? sample.Sources : Array.Empty<string>()); };
-            Click(Control<Button>(w, "AddOptionsButton"));
+            Click(Control<Button>(w, "AddMenuButton"));
             Require(layer.Visibility == Visibility.Visible);
             Require(Control<Border>(w, "AddFlyout").Visibility == Visibility.Visible);
             Click(w.AddFirstFolder);
@@ -118,11 +118,11 @@ internal static partial class Program
             Require(w.Model.Items[1] == first && w.Model.SelectedCount == 2);
             w.Close(); sample.AssertSources();
         });
-        Check("Opening the blank add dropdown only offers the two alternatives", () =>
+        Check("One add menu always offers files, folders and paste", () =>
         {
             var w = new PocketWindow();
-            Click(w.AddOptionsButton);
-            Require(w.AddMore.Visibility == Visibility.Collapsed);
+            Click(w.AddMenuButton);
+            Require(w.AddMore.Visibility == Visibility.Visible);
             Require(w.AddFirstFolder.Visibility == Visibility.Visible && w.PasteButton.Visibility == Visibility.Visible);
             w.DismissMenu(); w.Close();
         });

@@ -73,10 +73,65 @@
         <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#365FE1"/>
         <Setter Property="Padding" Value="18,9"/><Setter Property="MinHeight" Value="39"/>
     </Style>
-    <Style x:Key="ActionText" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
-        <Setter Property="Height" Value="39"/>
-        <Setter Property="Padding" Value="12,6"/>
+    <Style x:Key="EmptyAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="{DynamicResource Mute}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter Property="Opacity" Value=".8"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SelectionTick" TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border Background="Transparent" Padding="4,0" MinHeight="32">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Grid Width="17" Height="17" VerticalAlignment="Center">
+                                <Ellipse x:Name="Ring" Width="16" Height="16" Stroke="{DynamicResource TickBorder}" StrokeThickness="1.25"/>
+                                <Border x:Name="Partial" Width="16" Height="16" CornerRadius="4" BorderThickness="1.3" BorderBrush="{DynamicResource PickFill}"
+                                        Background="{DynamicResource Pill}" Visibility="Collapsed"/>
+                                <Path x:Name="Tick" Data="M1 6 L5 10 14 1" Stroke="{DynamicResource Accent}" Visibility="Collapsed"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" StrokeThickness="2.15"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Grid>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="{x:Null}">
+                            <Setter TargetName="Tick" Property="Data" Value="M1 1H7"/>
+                            <Setter TargetName="Ring" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Partial" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="Ring" Property="Fill" Value="{DynamicResource Pill}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style x:Key="MenuPaper" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Card}"/>
@@ -93,7 +148,7 @@
     <Style x:Key="MenuAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
         <Setter Property="Padding" Value="12,5"/>
-        <Setter Property="MinHeight" Value="33"/>
+        <Setter Property="MinHeight" Value="31"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
     </Style>
