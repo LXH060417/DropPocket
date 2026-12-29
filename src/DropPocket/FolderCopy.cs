@@ -14,6 +14,9 @@ internal static class FolderCopy
         var entry = LocalFiles.Inspect(folder);
         if (entry.Problem != Problem.Directory) return "请选择可访问的本地普通文件夹。";
         string destination = Path.TrimEndingDirectorySeparator(entry.Path);
+        if (paths.Any(p => string.Equals(p, destination, StringComparison.OrdinalIgnoreCase) ||
+            destination.StartsWith(Path.TrimEndingDirectorySeparator(p) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+            return "不能把文件夹复制到它自己或其子目录。";
         if (paths.Count == 0) return "请先勾选文件。";
         if (paths.Any(path => string.Equals(Path.GetDirectoryName(path), destination, StringComparison.OrdinalIgnoreCase)))
             return "目标也是所选文件的来源，请换一个文件夹。";

@@ -28,37 +28,37 @@ internal sealed record Preferences(Appearance Theme = Appearance.System, bool Do
 
     internal bool Write(string path)
     {
-        string pending=path+"."+Guid.NewGuid().ToString("N")+".tmp";
-        bool own=false;
+        string pending = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        bool own = false;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            using (var output = new FileStream(pending,FileMode.CreateNew,FileAccess.Write))
+            using (var output = new FileStream(pending, FileMode.CreateNew, FileAccess.Write))
             {
-                own=true;
-                JsonSerializer.Serialize(output,this);
+                own = true;
+                JsonSerializer.Serialize(output, this);
             }
-            File.Move(pending,path,true);
-            own=false;
+            File.Move(pending, path, true);
+            own = false;
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
         finally
         {
-            if (own) try { File.Delete(pending); } catch(IOException){} catch(UnauthorizedAccessException){}
+            if (own) try { File.Delete(pending); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 }
 
 internal static class DockPolicy
 {
-    internal static EdgeSide Pick(double left,double right,double workLeft,double workRight,double scale)
+    internal static EdgeSide Pick(double left, double right, double workLeft, double workRight, double scale)
     {
-        var a = Math.Abs(left-workLeft);
-        var b = Math.Abs(right-workRight);
-        if(Math.Min(a,b) > 20*scale) return EdgeSide.None;
-        return a<b ? EdgeSide.Left : EdgeSide.Right;
+        var a = Math.Abs(left - workLeft);
+        var b = Math.Abs(right - workRight);
+        if (Math.Min(a, b) > 20 * scale) return EdgeSide.None;
+        return a < b ? EdgeSide.Left : EdgeSide.Right;
     }
-    internal static bool MayFold(Preferences prefs,EdgeSide edge,bool busy,bool pointerInside)
-        => prefs.Dock && prefs.AutoFold && edge!=EdgeSide.None && !busy && !pointerInside;
+    internal static bool MayFold(Preferences prefs, EdgeSide edge, bool busy, bool pointerInside)
+        => prefs.Dock && prefs.AutoFold && edge != EdgeSide.None && !busy && !pointerInside;
 }

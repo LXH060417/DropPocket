@@ -6,6 +6,18 @@ namespace DropPocket;
 
 internal static class FileTransfer
 {
+    internal static string[] ReadClipboard(IDataObject? data)
+    {
+        if (data is null || !data.GetDataPresent(DataFormats.FileDrop, false)) return [];
+        const string preferred = "Preferred DropEffect";
+        if (data.GetDataPresent(preferred, false))
+        {
+            if (data.GetData(preferred, false) is not MemoryStream info || info.Length < 4) return [];
+            var mask = (DragDropEffects)BitConverter.ToUInt32(info.ToArray(), 0);
+            if ((mask & DragDropEffects.Move) != 0 || (mask & Offered) == 0) return [];
+        }
+        return Read(data, Offered);
+    }
     internal const DragDropEffects Offered = DragDropEffects.Copy;
 
     internal static bool Accepts(IDataObject data, DragDropEffects allowed) =>

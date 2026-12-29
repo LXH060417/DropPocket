@@ -87,20 +87,20 @@ internal static partial class Program
         {
             using var sample = new Sandbox();
             var w = new PocketWindow();
-            var data = FileTransfer.Pack([sample.Root]);
+            var data = FileTransfer.Pack([Path.GetPathRoot(sample.Root)!]);
             Require(w.Receive(data, DragDropEffects.Copy) == DragDropEffects.None);
             Require(w.Model.Items.Count == 0 && w.EmptyView.Visibility == Visibility.Visible);
-            Require(w.StatusText.Text.Contains("文件夹"));
+            Require(w.StatusText.Text.Contains("根目录"));
             w.Close();
         });
         Check("Different rejected kinds can be inspected together", () =>
         {
             using var sample = new Sandbox();
             var w = new PocketWindow();
-            var incoming = new DataObject(DataFormats.FileDrop, new[] { sample.Root, @"\\remote\share\demo.txt" });
+            var incoming = new DataObject(DataFormats.FileDrop, new[] { Path.GetPathRoot(sample.Root)!, @"\\remote\share\demo.txt" });
             w.Receive(incoming, DragDropEffects.Copy);
             string reasons = w.StatusBar.ToolTip as string ?? "";
-            Require(reasons.Contains("文件夹") && reasons.Contains("网络"));
+            Require(reasons.Contains("根目录") && reasons.Contains("网络"));
             w.Close();
         });
         Check("A second window starts with no history", () =>

@@ -46,6 +46,7 @@ internal static partial class Program
                 window.Close();
                 sample.AssertSources();
             });
+            Check("Windows Shell copies a directory tree exactly once", () => CopyTree(sample.MakeFolder("tree-target")));
             Check("Copy-to-folder option uses the system handler and keeps both files", () =>
                 CopyToFolderCheck(sample, sample.MakeFolder("direct")));
             Check("Windows Shell: same volume, two folders, Unicode and spaces", () =>
@@ -102,6 +103,7 @@ internal static partial class Program
                     using var separate = new Sandbox(drive.RootDirectory.FullName);
                     VerifyShellCopy(sample, separate.Root);
                     CopyToFolderCheck(sample, separate.MakeFolder("direct"));
+                    CopyTree(separate.MakeFolder("cross-tree"));
                 });
         }
         finally { OleUninitialize(); }

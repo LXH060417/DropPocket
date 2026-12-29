@@ -98,7 +98,7 @@ internal static partial class Program
         {
             using var sample = new FileSample();
             var p = new Pocket();
-            var result = p.Collect([sample.Root, sample.Sources[0], Path.Combine(sample.Root, "missing"), @"\\server\share\file", "relative.txt", ""]);
+            var result = p.Collect([Path.GetPathRoot(sample.Root)!, sample.Sources[0], Path.Combine(sample.Root, "missing"), @"\\server\share\file", "relative.txt", ""]);
             Require(result.Added == 1 && result.Rejected.SequenceEqual(new[] { Problem.Directory, Problem.Missing, Problem.Network, Problem.Invalid, Problem.Invalid }));
             sample.AssertSources();
         });

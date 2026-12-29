@@ -20,6 +20,7 @@ internal static partial class Program
             try
             {
                 w.Show();
+                w.UseAppearance(Appearance.Light);
                 var dpi = VisualTreeHelper.GetDpi(w.Surface);
                 Console.WriteLine($"Window DPI scale: {dpi.DpiScaleX:0.00} x {dpi.DpiScaleY:0.00}");
                 var sizes = new (int X, int Y)[] { (432, 540), (354, 368), (410, 434), (620, 620) };
@@ -50,6 +51,16 @@ internal static partial class Program
                 Click(w.HelpButton);
                 Snapshot("help", 1.5);
                 Click(w.ConfirmDialog);
+                foreach (var name in new[] { "图片", "待发送" })
+                {
+                    Click(w.NewTabButton);
+                    w.PocketName.Text = name;
+                    Click(w.SaveTabButton);
+                }
+                Click((Button)w.TabStrip.Children[0]);
+                Click(w.EditTabButton);
+                w.PocketName.Text = "工作";
+                Click(w.SaveTabButton);
                 string[] sources = new[]{
                     ("项目文档","封面设计","作品封面.png"),
                     ("项目文档","方案终稿","交付说明.pdf"),
@@ -59,7 +70,7 @@ internal static partial class Program
                 }.Select(t =>
                 {
                     var file = Path.Combine(sample.MakeFolder(Path.Combine(t.Item1, t.Item2)), t.Item3);
-                    File.WriteAllText(file, "Test document " + t.Item3);
+                    File.WriteAllBytes(file, new byte[t.Item3.EndsWith("png", StringComparison.Ordinal) ? 1_246_208 : t.Item3.EndsWith("zip", StringComparison.Ordinal) ? 3_184_734 : 122_880]);
                     return file;
                 }).ToArray();
                 w.Receive(FileTransfer.Pack(sources.Take(2).ToArray()), DragDropEffects.Copy);
@@ -70,24 +81,40 @@ internal static partial class Program
                 w.Model.Items[3].Selected = false;
                 w.Model.Items[4].Selected = false;
                 Snapshot("selected", 1.5);
+                var stalled = new TaskCompletionSource<string[]>();
+                w.Picker = (_, _) => stalled.Task;
+                Click(w.AddMore);
+                Snapshot("picker", 1.5);
+                AssertInside(w.CancelPick, w.Surface);
+                Click(w.CancelPick);
+                Until(() => !w.Picking);
+                stalled.TrySetResult([]);
                 w.UseAppearance(Appearance.Dark);
-                Snapshot("dark",1.5);
+                Snapshot("dark", 1.5);
+                Click(w.EditTabButton);
+                Snapshot("manage", 1.5);
+                AssertInside(w.SaveTabButton, w.Surface);
+                Click(w.SaveTabButton);
+                Click(w.ZipButton);
+                Snapshot("zip", 1.5);
+                AssertInside(w.SaveZip, w.Surface);
+                Click(w.CancelZip);
                 w.ShowSettings();
-                w.DarkOption.IsChecked=true;
-                Snapshot("settings",1.5);
-                AssertInside(w.SaveSettingsButton,w.Surface);
+                w.DarkOption.IsChecked = true;
+                Snapshot("settings", 1.5);
+                AssertInside(w.SaveSettingsButton, w.Surface);
                 Click(w.SaveSettingsButton);
-                Require(w.SettingsLayer.Visibility==Visibility.Collapsed);
-                Click(Children<Button>(w.StatusBar).Single(b=>b.Visibility==Visibility.Visible));
+                Require(w.SettingsLayer.Visibility == Visibility.Collapsed);
+                Click(Children<Button>(w.StatusBar).Single(b => b.Visibility == Visibility.Visible));
                 w.Fold(EdgeSide.Left);
-                Snapshot("mini",2);
-                Require(w.Surface.ActualWidth<100 && w.Surface.ActualHeight<105);
+                Snapshot("mini", 2);
+                Require(w.Surface.ActualWidth < 100 && w.Surface.ActualHeight < 105);
                 Require(w.MiniCount.Text.Contains("5"));
-                AssertInside(w.MiniCount,w.Surface);
+                AssertInside(w.MiniCount, w.Surface);
                 w.Expand();
                 w.UseAppearance(Appearance.Light);
                 w.Surface.UpdateLayout();
-                w.Dispatcher.Invoke(DispatcherPriority.ContextIdle,new Action(()=>{}));
+                w.Dispatcher.Invoke(DispatcherPriority.ContextIdle, new Action(() => { }));
                 Require(!w.Compact && w.Handle.IsVisible);
                 var fifth = w.Files.ItemContainerGenerator.ContainerFromIndex(4) as ListBoxItem;
                 Require(fifth != null);
@@ -112,6 +139,9 @@ internal static partial class Program
                     AssertInside(w.AllBox, w.Surface);
                     AssertInside(w.ClearButton, w.Surface);
                     AssertInside(w.CopyButton, w.Surface);
+                    AssertInside(w.ZipButton, w.Surface);
+                    AssertInside(w.NewTabButton, w.Surface);
+                    AssertInside(w.EditTabButton, w.Surface);
                     AssertInside(w.Handle, w.Surface);
                     AssertInside(w.PrivacyText, w.Surface);
                 }
@@ -129,6 +159,23 @@ internal static partial class Program
                 w.Model.Clear();
                 w.Receive(new DataObject("not a file"), DragDropEffects.Copy);
                 Snapshot("unsupported", 1.5);
+                for (int i = 4; i <= 9; i++)
+                {
+                    Click(w.NewTabButton);
+                    w.PocketName.Text = "客户项目方案 " + i;
+                    Click(w.SaveTabButton);
+                }
+                Snapshot("overflow", 1.5);
+                AssertInside(Control<Button>(w, "AllTabsButton"), w.Surface);
+                Require(Control<Button>(w, "AllTabsButton").IsVisible);
+                Require(!w.NewTabButton.IsEnabled);
+                var lastTab = w.Model;
+                var menu = w.TabMenu();
+                Require(menu.Items.Count == 9);
+                ((MenuItem)menu.Items[0]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Require(lastTab != w.Model);
+                ((MenuItem)menu.Items[8]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Require(lastTab == w.Model);
                 AssertInside(w.AddButton, w.Surface);
             }
             finally { w.Close(); }
