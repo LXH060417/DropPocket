@@ -1,6 +1,6 @@
 # DropPocket for Windows
 
-[简体中文](../README.md) · [Portable ZIP](https://github.com/LXH060417/DropPocket/releases/download/v0.4.0/DropPocket-0.4.0-win-x64.zip) · [Visual walkthrough](https://github.com/LXH060417/DropPocket/releases/download/v0.4.0/DropPocket-0.4.0-demo.mp4) · [Release notes and checksum](https://github.com/LXH060417/DropPocket/releases/tag/v0.4.0)
+[简体中文](../README.md) · [Portable ZIP](https://github.com/LXH060417/DropPocket/releases/download/v0.5.0/DropPocket-0.5.0-win-x64.zip) · [Visual walkthrough](https://github.com/LXH060417/DropPocket/releases/download/v0.5.0/DropPocket-0.5.0-demo.mp4) · [Release notes and checksum](https://github.com/LXH060417/DropPocket/releases/tag/v0.5.0)
 
 Collect local files and folders from several locations in a floating window. Pick a subset and copy it to Windows File Explorer, or save it as a ZIP. The originals stay in place.
 
@@ -15,11 +15,13 @@ Extract the complete win-x64 archive and run `DropPocket.exe`. It bundles the ru
 3. Drag a checked row or the blue handle into a destination folder, or press `Ctrl+S`. Only Copy is offered. Check the destination in Explorer. Windows handles collisions and permissions.
 4. Press `Ctrl+Shift+Z` to create a ZIP. Duplicate names are numbered. Existing archives are preserved. The optional relative-path mode can reveal folder names. Review your archive before sharing.
 
-## A quieter view in v0.4
+## A smaller window in v0.5
 
 The default list shows a single line per item. When names match, the trailing folder label distinguishes their sources. Long names keep their extension when space allows. Hover for the full path, or press `Ctrl+D` to toggle folder summaries, sizes and selected totals. Details are off at launch.
 
-Click the name in the top-left to switch, add or manage pockets. Press `F2` to edit the active pocket. The arrow beside **选择文件** offers folders and paste. Once the list contains files, use **+** to add more. The **…** menu contains pinning, mini mode, details, list actions, settings and help.
+Click the empty area to choose files. The **+** menu adds files or folders and imports copied items. The top-left pocket icon opens the list of pockets. Press `F2` to edit the active pocket. Pinning, details, mini mode and settings are in **…**.
+
+The lower-left counter shows the selection and total. Click it to toggle all. **Hold and drag** the blue **拖出** button to copy to a folder. **Click** it to open **复制到…** (choose destination) or **打包 ZIP…** (create an archive). `Ctrl+S` and `Ctrl+Shift+Z` remain direct shortcuts.
 
 ## Working with the window
 

@@ -24,7 +24,7 @@ public partial class PocketWindow
         MainPanel.IsEnabled = ZipLayer.IsEnabled = false;
         Topmost = false;
         PickerTitle.Text = PickerProcess.Title(kind);
-        PickerInfo.Text = "请在系统窗口选择，也可在这里取消。";
+        PickerInfo.Text = "请在系统窗口选择。";
         CancelPick.IsEnabled = true;
         PickerLayer.Visibility = Visibility.Visible;
         CancelPick.Focus();
@@ -40,7 +40,7 @@ public partial class PocketWindow
             if (!_shutdown && !cancel.IsCancellationRequested)
             {
                 if (saving) ZipInfo.Text = "未能选择保存位置，请重试。";
-                else Say("未能打开系统选择窗口。可以重试，或直接拖入文件。", true);
+                else Say("选择窗口未打开，可直接拖入。", true);
             }
             return [];
         }

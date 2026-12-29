@@ -54,24 +54,28 @@ public partial class PocketWindow : Window
 
     private void ResizeIllustration()
     {
-        Illustration.Height = Math.Clamp(EmptyView.ActualHeight * .30, 60, 112);
-        Illustration.Visibility = EmptyView.ActualHeight < 176 ? Visibility.Collapsed : Visibility.Visible;
+        Illustration.Height = Math.Clamp(EmptyView.ActualHeight * .24, 50, 90);
+        Illustration.Visibility = EmptyView.ActualHeight < 128 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnListChanged(object? sender, EventArgs args)
     {
         int count = Model.Items.Count, selected = Model.SelectedCount;
-        MiniCount.Text = count > 999 ? "999+" : $"{count} 项";
+        MiniCount.Text = count > 999 ? "999+" : count.ToString();
+        MiniCount.FontSize = count >= 1000 ? 11 : count >= 100 ? 14 : 17;
+        MiniCount.Visibility = count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        MiniArrow.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
         bool empty = count == 0;
         EmptyView.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
-        ExportBar.Visibility = Handle.Visibility = ListViewPane.Visibility = AddMenuButton.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+        ExportBar.Visibility = Handle.Visibility = ListViewPane.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
         AllBox.IsChecked = selected == 0 ? false : selected == count ? true : null;
-        CountText.Text = $"已选 {selected} / {count}";
+        CountText.Text = $"{selected} / {count}";
         ZipButton.IsEnabled = CopyButton.IsEnabled = Handle.IsEnabled = selected > 0;
-        HandleText.Text = selected == 0 ? "拖出" : selected > 999 ? "拖出 999+" : $"拖出 {selected} 项";
+        if (selected == 0 && _menu == ExportFlyout) DismissMenu(false);
         UpdateCounts();
-        AutomationProperties.SetName(Handle, $"拖出 {selected} 项");
-        Handle.ToolTip = $"按住这里，将 {selected} 项拖到目标文件夹";
+        AutomationProperties.SetName(Handle, $"拖出 {selected} 项，单击可复制或打包");
+        Handle.ToolTip = selected == 0 ? "先勾选文件" : "按住拖出，单击可复制或打包";
+        AutomationProperties.SetHelpText(Handle, Handle.ToolTip.ToString());
     }
 
     private void UpdatePin()
@@ -130,7 +134,7 @@ public partial class PocketWindow : Window
             StatusBar.ToolTip = string.Join(Environment.NewLine, groups.Select(g => $"{g.Count()} 项 · {FileDisplay.Reason(g.Key)}"));
         }
         else if (result.Duplicates > 0)
-            Say($"新添 {result.Added} 项，已跳过 {result.Duplicates} 个重复路径。");
+            Say($"添加 {result.Added} 项，跳过 {result.Duplicates} 个重复项。");
         else Dismiss(null, EventArgs.Empty);
         return result.Added > 0 || result.Duplicates > 0;
     }
@@ -157,7 +161,7 @@ public partial class PocketWindow : Window
             {
                 Say((allowed & DragDropEffects.Copy) == 0
                     ? "来源不允许复制，未添加。请松开 Shift 后重试。"
-                    : "请从文件资源管理器拖入已保存在本机的文件或文件夹。", true);
+                    : "请拖入本地文件或文件夹。", true);
                 return DragDropEffects.None;
             }
             return Collect(paths) ? DragDropEffects.Copy : DragDropEffects.None;
@@ -234,7 +238,7 @@ public partial class PocketWindow : Window
         var chosen = await PickAsync(entry.IsFolder ? PickKind.ReplaceFolder : PickKind.ReplaceFile);
         if (chosen.Length != 1) return;
         var issue = Model.Replace(entry, chosen[0]);
-        if (issue == Problem.None) Say("已更新这条记录，原文件未改动。");
+        if (issue == Problem.None) Say("已更新来源");
         else Say(FileDisplay.Reason(issue), true);
     }
 
@@ -256,30 +260,47 @@ public partial class PocketWindow : Window
 
     private void RestoreRemoved(object sender, RoutedEventArgs e)
     {
-        if (!Model.CanUndo) { Say("当前没有可撤销的移除操作。"); return; }
+        if (!Model.CanUndo) { Say("暂无可撤销项"); return; }
         int restored = Model.Undo();
-        Say(restored > 0 ? $"已恢复 {restored} 条记录。" : "这些文件已经在口袋里。");
+        Say(restored > 0 ? $"已恢复 {restored} 项" : "这些文件已经在口袋里。");
     }
 
     private void Recheck(object sender, RoutedEventArgs e)
     {
         Model.Refresh();
         int missing = Model.UnavailableCount;
-        Say(missing > 0 ? $"有 {missing} 个文件不可用，请重选、取消勾选或移除。" : "文件路径均可用。", missing > 0);
+        Say(missing > 0 ? $"{missing} 项不可用，请重选或取消勾选。" : "来源均可用", missing > 0);
     }
 
     private void ToggleAll(object sender, RoutedEventArgs e)
         => Model.SelectAll(Model.SelectedCount != Model.Items.Count);
 
+    private const string HelpSummary =
+        "点左上角切换口袋，点 + 收集文件。\n\n" +
+        "按住“拖出”复制，单击选位置或打包。\n悬停看来源，右键可排序。\n\n" +
+        "退出清空所有口袋，原件保留。";
+
+    private const string ShortcutList =
+        "Ctrl+O　选文件\nCtrl+Shift+O　选文件夹\nCtrl+V　粘贴\nCtrl+D　详情\nCtrl+A　全选或取消\nCtrl+S　复制到\nCtrl+Shift+Z　打包 ZIP\n\n" +
+        "Ctrl+N　新建口袋\nCtrl+Tab　切换口袋\nCtrl+1 – 9　指定口袋\nF2　管理口袋\nDelete　移除记录\nCtrl+Z　撤销移除\nF5　复查\n\n" +
+        "Ctrl+M　迷你口袋\nCtrl+Alt+P　唤出\nCtrl+,　设置\nEsc　取消\n\nDropPocket 0.5.0 · LXH";
+
+    private bool _showShortcuts;
     private void ShowHelp(object sender, RoutedEventArgs e)
     {
-        Dialog("使用说明",
-            "拖入文件或文件夹，勾选后按住蓝色按钮拖出。原件留在原处，退出会清空所有口袋。\n\n" +
-            "点左上角切换口袋。鼠标移到文件上可排序或移除，右键可以定位。文件夹包含隐藏项。\n\n" +
-            "Ctrl+O　添加文件\nCtrl+Shift+O　添加文件夹\nCtrl+V　粘贴已复制的项目\nCtrl+D　显示或隐藏详情\nCtrl+A　全选或取消全选\nCtrl+S　复制到文件夹\nCtrl+Shift+Z　打包 ZIP\n\n" +
-            "Ctrl+N　新建口袋\nCtrl+Tab　切换口袋\nCtrl+1 – 9　跳到指定口袋\nF2　管理当前口袋\nDelete　移除勾选项\nCtrl+Z　撤销移除\nF5　重新检查\n\n" +
-            "Ctrl+M　迷你口袋\nCtrl+Alt+P　唤出窗口\nCtrl+,　偏好设置\nEsc　取消当前操作\n\n" +
-            "DropPocket 0.4.0 公开测试版 · LXH", "知道了", false);
+        _showShortcuts = false;
+        KeyGuide.Content = "快捷键";
+        Dialog("使用说明", HelpSummary, "知道了", false);
+    }
+
+    private void SwitchHelp(object sender, RoutedEventArgs e)
+    {
+        if (_pendingClear || !_showing || Overlay.Visibility != Visibility.Visible) return;
+        _showShortcuts = !_showShortcuts;
+        KeyGuide.Content = _showShortcuts ? "返回" : "快捷键";
+        DialogTitle.Text = _showShortcuts ? "快捷键" : "使用说明";
+        DialogText.Text = _showShortcuts ? ShortcutList : HelpSummary;
+        DialogScroller.ScrollToTop();
     }
 
     private void ClearList(object sender, RoutedEventArgs e)
@@ -299,6 +320,7 @@ public partial class PocketWindow : Window
         DialogScroller.ScrollToTop();
         ConfirmDialog.Content = action;
         CancelDialog.Visibility = clear ? Visibility.Visible : Visibility.Collapsed;
+        KeyGuide.Visibility = clear ? Visibility.Collapsed : Visibility.Visible;
         MainPanel.IsEnabled = false;
         Overlay.Visibility = Visibility.Visible;
         if (clear) CancelDialog.Focus(); else ConfirmDialog.Focus();
@@ -401,7 +423,7 @@ public partial class PocketWindow : Window
 
     private void ArmHandle(object sender, MouseButtonEventArgs e)
     {
-        if (!_dragging && !_showing && Model.SelectedCount > 0)
+        if (!Busy && Model.SelectedCount > 0)
         {
             _origin = null;
             _press = e.GetPosition(Surface);
@@ -430,6 +452,10 @@ public partial class PocketWindow : Window
     }
 
     private void ReleaseHandle(object sender, MouseButtonEventArgs e) => _press = null;
+    private void HandleCaptureLost(object sender, MouseEventArgs e)
+    {
+        if (_origin is null) _press = null;
+    }
 
     private void Disarm()
     {
@@ -449,7 +475,7 @@ public partial class PocketWindow : Window
         bool uncheckedRow = _origin is { Selected: false };
         Disarm();
         e.Handled = true;
-        if (uncheckedRow) { Say("这项未选中。先勾选，再拖出。"); return; }
+        if (uncheckedRow) { Say("请先勾选这一项。"); return; }
         ExportTo((data, allowed) => DragDrop.DoDragDrop(Handle, data, allowed));
     }
 
@@ -469,7 +495,7 @@ public partial class PocketWindow : Window
         {
             var first = Model.Items.First(x => x.Selected && (x.IsBroken || x.Pending));
             Files.ScrollIntoView(first);
-            Say(first.Pending ? "正在检查文件夹内容，请稍后再试。" : $"已暂停。有 {transfer.Blocked} 项不可用，请重选或取消勾选。", true);
+            Say(first.Pending ? "正在检查文件夹，请稍候。" : $"{transfer.Blocked} 项不可用，已暂停。", true);
             return null;
         }
         if (transfer.Paths.Length == 0) return null;
@@ -487,17 +513,17 @@ public partial class PocketWindow : Window
             _dragging = true;
             Dismiss(null, EventArgs.Empty);
             var result = receiver(data, FileTransfer.Offered);
-            if (_shiftCancelled) Say("已取消。文件口袋只允许复制，请勿按住 Shift 或 Alt。");
-            else if ((result & DragDropEffects.Copy) == 0) Say("拖放已结束，清单已保留。");
-            else Say("请到目标文件夹确认副本。清单已保留。");
+            if (_shiftCancelled) Say("拖出时请松开 Shift 和 Alt。");
+            else if ((result & DragDropEffects.Copy) == 0) Say("拖放结束，清单保留。");
+            else Say("请在目标文件夹确认副本。");
         }
         catch (UnauthorizedAccessException)
         {
-            Say("目标位置拒绝了访问。请检查写入权限或更换文件夹。", true);
+            Say("无写入权限，请更换位置。", true);
         }
         catch (Exception ex) when (IsDropError(ex))
         {
-            Say("系统未能接收这次拖放。请检查目标位置后重试。", true);
+            Say("无法复制，请检查目标位置。", true);
         }
         finally { _dragging = false; HideDropZone(); }
     }
@@ -510,6 +536,9 @@ public partial class PocketWindow : Window
         e.Handled = true;
     }
 
-    private void ExplainDrag(object sender, RoutedEventArgs e)
-        => Say("按住拖向文件夹，或点“复制到”。");
+    private void OpenExportMenu(object sender, RoutedEventArgs e)
+    {
+        if (Busy || Model.SelectedCount == 0) return;
+        Present(ExportFlyout, Handle);
+    }
 }

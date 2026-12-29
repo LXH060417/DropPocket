@@ -97,7 +97,7 @@ public partial class PocketWindow
         MainPanel.Visibility = Visibility.Collapsed;
         MiniPanel.Visibility = Visibility.Visible;
         ResizeMode = ResizeMode.NoResize;
-        MinWidth = 64; MinHeight = 70; Width = 76; Height = 84;
+        MinWidth = 64; MinHeight = 64; Width = 64; Height = 64;
         ScreenBounds.Place(this, _edge);
     }
 
@@ -107,7 +107,7 @@ public partial class PocketWindow
         if (!Compact) return;
         Compact = false;
         ResizeMode = ResizeMode.CanResize;
-        MinWidth = 336; MinHeight = 332;
+        MinWidth = 320; MinHeight = 320;
         Width = _regular.Width; Height = _regular.Height;
         MainPanel.Visibility = Visibility.Visible;
         MiniPanel.Visibility = Visibility.Collapsed;

@@ -32,8 +32,7 @@ public partial class PocketWindow
 
     private void OpenAddMenu(object sender, RoutedEventArgs e)
     {
-        AddMore.Visibility = sender == AddOptionsButton ? Visibility.Collapsed : Visibility.Visible;
-        Present(AddFlyout, (FrameworkElement)sender);
+        Present(AddFlyout, AddMenuButton);
     }
     private void OpenMoreMenu(object sender, RoutedEventArgs e)
     {
@@ -108,7 +107,7 @@ public partial class PocketWindow
         var pt = _menuPoint ?? anchor.TranslatePoint(new Point(0, 0), Surface);
         double edge = 10;
         double width = Surface.ActualWidth, height = Surface.ActualHeight;
-        bool toolbar = anchor != AddOptionsButton && !_menuPoint.HasValue;
+        bool toolbar = anchor != Handle && !_menuPoint.HasValue;
         double top = toolbar ? TitleBar.ActualHeight + 3 : edge;
         panel.Margin = new Thickness(0);
         panel.MaxHeight = Math.Max(1, height - top - edge);
@@ -116,12 +115,7 @@ public partial class PocketWindow
         var dims = panel.DesiredSize;
         double x = anchor == AllTabsButton || _menuPoint.HasValue ? pt.X : pt.X + anchor.ActualWidth - dims.Width;
         double y = top;
-        if (anchor == AddOptionsButton)
-        {
-            x = (width - dims.Width) / 2;
-            y = pt.Y + anchor.ActualHeight + 6;
-            if (y + dims.Height > height - edge) y = pt.Y - 6 - dims.Height;
-        }
+        if (anchor == Handle) y = pt.Y - dims.Height - 7;
         else if (_menuPoint.HasValue) y = pt.Y;
         x = Math.Clamp(x, edge, Math.Max(edge, width - dims.Width - edge));
         y = Math.Clamp(y, edge, Math.Max(edge, height - dims.Height - edge));
@@ -192,6 +186,8 @@ public partial class PocketWindow
         else if (sender == AddMore) ChooseFiles(sender, e);
         else if (sender == AddFirstFolder) ChooseFolder(sender, e);
         else if (sender == PasteButton) PasteFiles(sender, e);
+        else if (sender == CopyButton) ChooseDestination(sender, e);
+        else if (sender == ZipButton) ZipSelection(sender, e);
         else if (sender == DetailsButton) ToggleDetails();
         else if (sender == PinButton) ToggleTopmost(sender, e);
         else if (sender == FoldButton) ToggleMini(sender, e);

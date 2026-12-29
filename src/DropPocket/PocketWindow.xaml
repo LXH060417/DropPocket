@@ -3,8 +3,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
     xmlns:local="clr-namespace:DropPocket"
-    Title="DropPocket · 文件口袋" Language="zh-CN" Width="392" Height="432"
-    MinWidth="336" MinHeight="332" MaxWidth="760" MaxHeight="1050"
+    Title="DropPocket · 文件口袋" Language="zh-CN" Width="352" Height="380"
+    MinWidth="320" MinHeight="320" MaxWidth="760" MaxHeight="1050"
     ResizeMode="CanResize" WindowStyle="None" Topmost="True" AllowDrop="True"
     Background="{DynamicResource Paper}" FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI, Microsoft YaHei"
     Foreground="{DynamicResource Ink}" FontSize="14" UseLayoutRounding="True" SnapsToDevicePixels="True"
@@ -30,14 +30,18 @@
         <Grid x:Name="MiniPanel" Visibility="Collapsed" Background="{DynamicResource Paper}" Cursor="Hand"
               MouseEnter="HoverMini" MouseLeftButtonDown="PressMini" MouseMove="SlideMini" MouseLeftButtonUp="ReleaseMini"
               ToolTip="单击展开，拖动停靠 (Ctrl+M)">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <Image Source="{StaticResource Brand}" Width="30" Height="30"/>
-                <TextBlock x:Name="MiniCount" HorizontalAlignment="Center" FontSize="13" Foreground="{DynamicResource Ink}" Margin="0,5,0,0"/>
-            </StackPanel>
+            <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Width="42" Height="42" IsHitTestVisible="False">
+                <Path x:Name="MiniShape" Fill="{StaticResource PocketBlue}" Stretch="Uniform"
+                      Data="M1 9 Q1 5 5 5 H37 Q41 5 41 9 V29 Q41 33 37 35 L24 41 Q21 42 18 41 L5 35 Q1 33 1 29Z"/>
+                <Path x:Name="MiniArrow" Stroke="White" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      Data="M8 0V17 M1 10L8 17 15 10" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2"/>
+                <TextBlock x:Name="MiniCount" Foreground="White" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"
+                           HorizontalAlignment="Center" Margin="0,0,0,3" TextAlignment="Center"/>
+            </Grid>
         </Grid>
         <Grid x:Name="MainPanel">
             <Grid.RowDefinitions>
-                <RowDefinition Height="54"/>
+                <RowDefinition Height="49"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -83,23 +87,17 @@
                 </StackPanel>
             </Grid>
 
-            <Grid Grid.Row="1" x:Name="EmptyView" Background="Transparent" Margin="15,0,15,30">
-                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <ContentControl x:Name="Illustration" Height="100" Content="{StaticResource PocketIllustration}"
-                                    HorizontalAlignment="Center" IsTabStop="False" IsHitTestVisible="False"/>
-                    <TextBlock Text="拖入文件或文件夹" FontSize="18" FontWeight="SemiBold" Margin="0,18,0,21" HorizontalAlignment="Center"/>
-                    <Border CornerRadius="10" Background="{DynamicResource Pill}" HorizontalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" Height="39">
-                            <Button x:Name="AddButton" Click="ChooseFiles" Padding="17,5,13,5" Foreground="{DynamicResource Accent}" Content="选择文件"
-                                    AutomationProperties.Name="选择文件" ToolTip="选择文件 (Ctrl+O)"/>
-                            <Border Width="1" Height="16" Background="{DynamicResource HairlineStrong}"/>
-                            <Button x:Name="AddOptionsButton" Click="OpenAddMenu" Width="35" Padding="0" Foreground="{DynamicResource Accent}"
-                                    AutomationProperties.Name="其他添加方式" ToolTip="添加文件夹或粘贴">
-                                <Path Style="{StaticResource Stroke}" Data="M0 0L4.5 4.5 9 0" Margin="0,1,2,0"/>
-                            </Button>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+            <!-- The entire clear area is both a drop zone and a file picker. -->
+            <Grid Grid.Row="1" x:Name="EmptyView" Background="Transparent">
+                <Button x:Name="AddButton" Click="ChooseFiles" Padding="0" Style="{StaticResource EmptyAction}"
+                        AutomationProperties.Name="选择文件" AutomationProperties.HelpText="也可拖入文件或文件夹。按 Ctrl+O 选择文件，Ctrl+Shift+O 选择文件夹。">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,38">
+                        <ContentControl x:Name="Illustration" Height="78" Content="{StaticResource PocketIllustration}" HorizontalAlignment="Center"
+                                        IsTabStop="False" IsHitTestVisible="False"/>
+                        <TextBlock x:Name="DropPrompt" Text="拖入或点选文件" FontSize="15" Margin="0,14,0,0"
+                                   HorizontalAlignment="Center" Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
+                    </StackPanel>
+                </Button>
             </Grid>
 
             <Grid Grid.Row="1" x:Name="ListViewPane" Margin="6,0,6,0" Visibility="Collapsed">
@@ -108,7 +106,7 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <Border Height="1" Margin="14,0" Background="{DynamicResource Hairline}"/>
-                <ListBox x:Name="Files" Grid.Row="1" Margin="0,6,0,6" PreviewMouseRightButtonDown="OpenRowMenu" AutomationProperties.Name="文件清单"
+                <ListBox x:Name="Files" Grid.Row="1" Margin="0,4,0,4" PreviewMouseRightButtonDown="OpenRowMenu" AutomationProperties.Name="文件清单"
                          Padding="0" ItemContainerStyle="{StaticResource FileLine}" Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
                          ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True"
@@ -122,7 +120,7 @@
                     </ListBox.Template>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Border x:Name="Row" Background="Transparent" CornerRadius="9" Height="51">
+                            <Border x:Name="Row" Background="Transparent" CornerRadius="9" Height="46">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="15"/>
@@ -135,7 +133,7 @@
                                         <Path Data="M2 1V1.1 M6 1V1.1 M2 5V5.1 M6 5V5.1 M2 9V9.1 M6 9V9.1" VerticalAlignment="Center" HorizontalAlignment="Center"
                                               StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stroke="{DynamicResource Subtle}"/>
                                     </Border>
-                                    <CheckBox x:Name="MarkFile" Grid.Column="1" IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    <CheckBox x:Name="MarkFile" Style="{StaticResource SelectionTick}" Grid.Column="1" IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                               AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding FullPath}"
                                               Margin="0" HorizontalAlignment="Center"/>
                                     <Grid Grid.Column="2" Background="Transparent" Cursor="Hand" x:Name="FileBody"
@@ -149,9 +147,9 @@
                                                 </StackPanel>
                                             </ToolTip>
                                         </Grid.ToolTip>
-                                        <StackPanel VerticalAlignment="Center" Margin="9,0,6,0">
+                                        <StackPanel VerticalAlignment="Center" Margin="7,0,6,0">
                                             <DockPanel LastChildFill="True">
-                                                <TextBlock x:Name="SourceLabel" Text="{Binding SourceHint}" DockPanel.Dock="Right" MaxWidth="111" VerticalAlignment="Center"
+                                                <TextBlock x:Name="SourceLabel" Text="{Binding SourceHint}" DockPanel.Dock="Right" MaxWidth="100" VerticalAlignment="Center"
                                                            Foreground="{DynamicResource Mute}" TextTrimming="CharacterEllipsis" FontSize="13" Margin="9,0,0,0"
                                                            Visibility="{Binding SameName,Converter={StaticResource Visibility}}"/>
                                                 <Path DockPanel.Dock="Left" Visibility="{Binding IsFolder,Converter={StaticResource Visibility}}" Margin="0,0,7,0"
@@ -179,7 +177,7 @@
                                 <DataTrigger Binding="{Binding Path=(local:PocketWindow.DetailsShown), RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}" Value="True">
                                     <Setter TargetName="DetailsLine" Property="Visibility" Value="Visible"/>
                                     <Setter TargetName="SourceLabel" Property="Visibility" Value="Collapsed"/>
-                                    <Setter TargetName="Row" Property="Height" Value="51"/>
+                                    <Setter TargetName="Row" Property="Height" Value="50"/>
                                 </DataTrigger>
                                 <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
                                     <Setter TargetName="Row" Property="Background" Value="{DynamicResource Well}"/>
@@ -209,13 +207,8 @@
                 </ListBox>
                 <Border x:Name="SortMark" Grid.Row="1" Background="{DynamicResource Accent}" CornerRadius="1" Height="2" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="Collapsed"/>
             </Grid>
-            <StackPanel Grid.Row="2" Margin="22,0,22,0">
-                <TextBlock x:Name="PrivacyText" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Mute}" Margin="0,3,0,9" Visibility="Collapsed"/>
-                <DockPanel x:Name="SummaryLine" Margin="0,3,0,10" Visibility="Collapsed">
-                    <TextBlock x:Name="CountText" FontSize="13" Foreground="{DynamicResource Mute}"/>
-                    <TextBlock x:Name="SizeSummary" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Mute}" FontSize="13" Margin="12,0,0,0" TextAlignment="Right"/>
-                </DockPanel>
-            </StackPanel>
+            <TextBlock Grid.Row="2" x:Name="PrivacyText" TextWrapping="Wrap" FontSize="13" Margin="22,2,22,9"
+                       Visibility="Collapsed" Foreground="{DynamicResource Mute}"/>
             <Border Grid.Row="3" Margin="16,3,16,9" CornerRadius="9" Padding="11,5,5,5" x:Name="StatusBar" Visibility="Collapsed">
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="29"/></Grid.ColumnDefinitions>
@@ -227,32 +220,51 @@
                     </Button>
                 </Grid>
             </Border>
-            <Grid Grid.Row="4" x:Name="ExportBar" Visibility="Collapsed" Margin="16,0,16,15">
-                <Grid.RowDefinitions><RowDefinition Height="1"/><RowDefinition Height="13"/><RowDefinition Height="41"/></Grid.RowDefinitions>
-                <Border Grid.Row="0" Background="{DynamicResource Hairline}" Margin="4,0"/>
-                <CheckBox Grid.Row="2" x:Name="AllBox" Margin="5,0,0,0" HorizontalAlignment="Left" AutomationProperties.Name="全选或取消全选" Click="ToggleAll">
-                    <TextBlock Text="全选" Margin="8,0,0,0" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource Mute}"/>
+            <Grid Grid.Row="4" x:Name="ExportBar" Visibility="Collapsed" Margin="17,0,17,14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="1"/>
+                    <RowDefinition Height="12"/>
+                    <RowDefinition Height="39"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.ColumnSpan="2" Background="{DynamicResource Hairline}"/>
+                <CheckBox Grid.Row="2" x:Name="AllBox" Margin="4,0,0,0" HorizontalAlignment="Left" Style="{StaticResource SelectionTick}"
+                          AutomationProperties.Name="全选或取消全选" Click="ToggleAll">
+                    <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="CountText" FontSize="14" Foreground="{DynamicResource Mute}"/>
+                        <Grid x:Name="SummaryLine" MaxWidth="136" Visibility="Collapsed">
+                            <TextBlock x:Name="SizeSummary" LineHeight="16" LineStackingStrategy="BlockLineHeight" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Mute}"
+                                       FontSize="12" Margin="0,1,0,0"/>
+                        </Grid>
+                    </StackPanel>
                 </CheckBox>
-                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button x:Name="ZipButton" Style="{StaticResource ActionText}" Padding="9,5" Margin="0,0,2,0" Content="打包" Click="ZipSelection"
-                            AutomationProperties.Name="打包 ZIP" ToolTip="打包 ZIP (Ctrl+Shift+Z)"/>
-                    <Button x:Name="CopyButton" Padding="9,5" Style="{StaticResource ActionText}" Click="ChooseDestination"
-                            ToolTip="复制到文件夹 (Ctrl+S)" Content="复制到" AutomationProperties.Name="复制到文件夹"/>
-                    <Button x:Name="Handle" Style="{StaticResource PrimaryButton}" Width="116" Margin="8,0,0,0" Padding="9,6" Visibility="Collapsed"
-                            PreviewMouseLeftButtonDown="ArmHandle" PreviewMouseMove="MoveForExport" PreviewMouseLeftButtonUp="ReleaseHandle"
-                            Click="ExplainDrag" ToolTip="按住这里，将勾选的项目拖到目标文件夹" AutomationProperties.Name="拖出勾选的文件">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Stroke="#DBE6FF" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center"
-                                  Margin="0,0,10,0" Data="M1 1V1.1 M6 1V1.1 M1 6V6.1 M6 6V6.1 M1 11V11.1 M6 11V11.1"/>
-                            <TextBlock x:Name="HandleText" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
+                <Button x:Name="Handle" Grid.Row="2" Grid.Column="1" Style="{StaticResource PrimaryButton}"
+                        Width="108" Padding="12,5" Visibility="Collapsed" ToolTipService.ShowOnDisabled="True"
+                        PreviewMouseLeftButtonDown="ArmHandle" PreviewMouseMove="MoveForExport" PreviewMouseLeftButtonUp="ReleaseHandle"
+                        LostMouseCapture="HandleCaptureLost" Click="OpenExportMenu" AutomationProperties.Name="拖出勾选的文件">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Stroke="#E0EBFF" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Margin="0,0,10,0" VerticalAlignment="Center" Data="M1 1V1.1 M6 1V1.1 M1 6V6.1 M6 6V6.1 M1 11V11.1 M6 11V11.1"/>
+                        <TextBlock x:Name="HandleText" Text="拖出" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Path Style="{StaticResource Stroke}" StrokeThickness="1.6" Stroke="White" Data="M1 1L5 5 9 1" Margin="11,1,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
             </Grid>
         </Grid>
         <!-- Menus stay inside the window, including at an edge of the desktop. -->
         <Grid x:Name="FlyoutLayer" Visibility="Collapsed" Background="Transparent"
               PreviewMouseDown="FlyoutBackground" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+            <Border x:Name="ExportFlyout" Style="{StaticResource MenuPaper}" Width="154" Visibility="Collapsed">
+                <StackPanel>
+                    <Button x:Name="CopyButton" Style="{StaticResource MenuAction}" Content="复制到…" Click="MenuCommand"
+                            ToolTip="选择目标文件夹 (Ctrl+S)" AutomationProperties.Name="复制到文件夹"/>
+                    <Button x:Name="ZipButton" Style="{StaticResource MenuAction}" Content="打包 ZIP…" Click="MenuCommand"
+                            ToolTip="打包 ZIP (Ctrl+Shift+Z)" AutomationProperties.Name="打包 ZIP"/>
+                </StackPanel>
+            </Border>
             <Border x:Name="PocketFlyout" Style="{StaticResource MenuPaper}" Width="236" Visibility="Collapsed">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -262,24 +274,24 @@
                     <StackPanel Grid.Row="1">
                         <Border Style="{StaticResource MenuRule}"/>
                         <Button x:Name="NewTabButton" Content="新建口袋" Style="{StaticResource MenuAction}" ToolTip="新建口袋 (Ctrl+N)" Click="MenuCommand"/>
-                        <Button x:Name="EditTabButton" Content="管理当前口袋" ToolTip="修改名称、颜色或转移记录" Style="{StaticResource MenuAction}" Click="MenuCommand"/>
+                        <Button x:Name="EditTabButton" Content="管理口袋" ToolTip="修改名称、颜色或转移记录" Style="{StaticResource MenuAction}" Click="MenuCommand"/>
                     </StackPanel>
                 </Grid>
             </Border>
-            <Border x:Name="AddFlyout" Style="{StaticResource MenuPaper}" Width="169" Visibility="Collapsed">
+            <Border x:Name="AddFlyout" Style="{StaticResource MenuPaper}" Width="144" Visibility="Collapsed">
                 <StackPanel>
-                    <Button x:Name="AddMore" Style="{StaticResource MenuAction}" Content="添加文件" Click="MenuCommand" ToolTip="选择文件 (Ctrl+O)"/>
-                    <Button x:Name="AddFirstFolder" Style="{StaticResource MenuAction}" Content="添加文件夹" Click="MenuCommand" ToolTip="选择文件夹 (Ctrl+Shift+O)"/>
+                    <Button x:Name="AddMore" Style="{StaticResource MenuAction}" Content="文件…" Click="MenuCommand" AutomationProperties.Name="添加文件" ToolTip="选择文件 (Ctrl+O)"/>
+                    <Button x:Name="AddFirstFolder" Style="{StaticResource MenuAction}" Content="文件夹…" Click="MenuCommand" AutomationProperties.Name="添加文件夹" ToolTip="选择文件夹 (Ctrl+Shift+O)"/>
                     <Button x:Name="PasteButton" Style="{StaticResource MenuAction}" Content="粘贴" Click="MenuCommand" ToolTip="粘贴复制的文件 (Ctrl+V)"/>
                 </StackPanel>
             </Border>
-            <Border x:Name="MoreFlyout" Style="{StaticResource MenuPaper}" Width="196" Visibility="Collapsed">
+            <Border x:Name="MoreFlyout" Style="{StaticResource MenuPaper}" Width="163" Visibility="Collapsed">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                     <StackPanel>
                         <Button x:Name="PinButton" Click="MenuCommand" Style="{StaticResource MenuAction}" AutomationProperties.Name="窗口置顶">
                             <DockPanel>
                                 <Path x:Name="PinMark" DockPanel.Dock="Right" Style="{StaticResource Stroke}" Stroke="{DynamicResource Accent}" Data="M1 6L5 10 13 1.5" VerticalAlignment="Center"/>
-                                <TextBlock Text="窗口置顶"/>
+                                <TextBlock Text="置顶"/>
                             </DockPanel>
                         </Button>
                         <Button x:Name="FoldButton" Content="迷你口袋" Style="{StaticResource MenuAction}" ToolTip="收为迷你口袋 (Ctrl+M)" Click="MenuCommand"/>
@@ -292,13 +304,13 @@
                         </Button>
                         <StackPanel x:Name="RecentCommands">
                             <Border Style="{StaticResource MenuRule}"/>
-                            <Button x:Name="RefreshButton" Style="{StaticResource MenuAction}" Content="重新检查" Click="MenuCommand" ToolTip="复查来源并重新统计 (F5)"/>
+                            <Button x:Name="RefreshButton" Style="{StaticResource MenuAction}" Content="复查" Click="MenuCommand" ToolTip="复查来源并重新统计 (F5)"/>
                             <Button x:Name="RestoreButton" Style="{StaticResource MenuAction}" Content="撤销移除" Click="MenuCommand" ToolTip="撤销最近一次移除 (Ctrl+Z)"/>
                             <Button x:Name="ClearButton" Style="{StaticResource MenuAction}" Content="清空口袋" Click="MenuCommand" ToolTip="只清空当前清单，保留原件"/>
                         </StackPanel>
                         <Border Style="{StaticResource MenuRule}"/>
-                        <Button x:Name="SettingsButton" Content="偏好设置" Style="{StaticResource MenuAction}" Click="MenuCommand" ToolTip="偏好设置 (Ctrl+,)"/>
-                        <Button x:Name="HelpButton" Style="{StaticResource MenuAction}" Content="使用说明" Click="MenuCommand" ToolTip="使用说明 (F1)"/>
+                        <Button x:Name="SettingsButton" Content="设置" Style="{StaticResource MenuAction}" Click="MenuCommand" ToolTip="偏好设置 (Ctrl+,)"/>
+                        <Button x:Name="HelpButton" Style="{StaticResource MenuAction}" Content="帮助" Click="MenuCommand" ToolTip="使用说明 (F1)"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
@@ -344,7 +356,7 @@
                             <TextBlock x:Name="NameError" Foreground="{DynamicResource WarnInk}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0"/>
                             <UniformGrid x:Name="Palette" Rows="1" Margin="0,11,0,0"/>
                             <StackPanel x:Name="MoveOptions" Margin="0,17,0,0">
-                                <TextBlock Text="将所选记录移到" Foreground="{DynamicResource Mute}"/>
+                                <TextBlock Text="移到其他口袋" Foreground="{DynamicResource Mute}"/>
                                 <WrapPanel x:Name="MoveTargets" Margin="0,9,0,0"/>
                             </StackPanel>
                         </StackPanel>
@@ -363,12 +375,12 @@
             <Border Style="{StaticResource Sheet}">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <TextBlock Style="{StaticResource SheetTitle}" x:Name="ZipTitle" Text="打包为 ZIP"/>
+                    <TextBlock Style="{StaticResource SheetTitle}" x:Name="ZipTitle" Text="打包 ZIP"/>
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel>
                             <TextBlock x:Name="ZipSummary" Foreground="{DynamicResource Mute}" Margin="0,9,0,17" TextWrapping="Wrap"/>
                             <CheckBox x:Name="Preserve" Margin="-3,0,0,0" Click="PathOptionChanged" ToolTip="在压缩包内保留相对来源目录，可能含有私人文件夹名称">
-                                <TextBlock Text="保留相对来源目录" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="保留相对目录" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </CheckBox>
                             <TextBlock x:Name="ZipHint" Margin="0,10,0,0" LineHeight="21" Foreground="{DynamicResource Mute}" FontSize="13" TextWrapping="Wrap"/>
                             <ProgressBar x:Name="ZipProgress" Height="6" Margin="0,12,0,0" Minimum="0" Maximum="100" Foreground="#4673EE" Visibility="Collapsed"/>
@@ -383,34 +395,34 @@
                     </ScrollViewer>
                     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,21,0,0">
                         <Button x:Name="CancelZip" Content="取消" Click="AbortArchive" Margin="0,0,8,0"/>
-                        <Button x:Name="SaveZip" Style="{StaticResource PrimaryButton}" Content="选择位置" Click="SaveArchive"/>
+                        <Button x:Name="SaveZip" Style="{StaticResource PrimaryButton}" Content="保存到…" Click="SaveArchive"/>
                     </StackPanel>
                 </Grid>
             </Border>
         </Grid>
 
         <Grid x:Name="SettingsLayer" Background="{DynamicResource Veil}" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
-            <Border Style="{StaticResource Sheet}" Padding="21,15">
+            <Border Style="{StaticResource Sheet}" Padding="20,14">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <TextBlock Text="偏好设置" Style="{StaticResource SheetTitle}" Margin="0,0,0,12"/>
+                    <TextBlock Text="设置" Style="{StaticResource SheetTitle}" Margin="0,0,0,10"/>
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel>
-                            <Border CornerRadius="10" Background="{DynamicResource Well}" Margin="0,0,0,8" Padding="3">
+                            <Border CornerRadius="10" Background="{DynamicResource Well}" Margin="0,0,0,6" Padding="3">
                                 <UniformGrid Columns="3">
                                     <RadioButton x:Name="SystemOption" Content="跟随系统" Style="{StaticResource ModeButton}"/>
                                     <RadioButton x:Name="LightOption" Content="浅色" Style="{StaticResource ModeButton}"/>
                                     <RadioButton x:Name="DarkOption" Content="深色" Style="{StaticResource ModeButton}"/>
                                 </UniformGrid>
                             </Border>
-                            <CheckBox x:Name="DockOption" Height="32"><TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Text="靠近边缘时吸附"/></CheckBox>
-                            <CheckBox x:Name="FoldOption" Height="32" IsEnabled="{Binding IsChecked,ElementName=DockOption}"><TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Text="贴边后，鼠标移开 3 秒收起"/></CheckBox>
+                            <CheckBox x:Name="DockOption" Height="32"><TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Text="贴边吸附"/></CheckBox>
+                            <CheckBox x:Name="FoldOption" Height="32" IsEnabled="{Binding IsChecked,ElementName=DockOption}"><TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Text="贴边后 3 秒收起"/></CheckBox>
                             <CheckBox x:Name="TrayOption" Height="32"><TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Text="最小化到托盘"/></CheckBox>
-                            <CheckBox x:Name="ShortcutOption" Height="32"><TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Text="用 Ctrl+Alt+P 唤出"/></CheckBox>
+                            <CheckBox x:Name="ShortcutOption" Height="32"><TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Text="Ctrl+Alt+P 唤出"/></CheckBox>
                         </StackPanel>
                     </ScrollViewer>
-                    <Grid Grid.Row="2" Margin="0,13,0,0">
-                        <Button HorizontalAlignment="Left" Content="使用说明" Click="SettingsHelp" Padding="2,7" Foreground="{DynamicResource Accent}"/>
+                    <Grid Grid.Row="2" Margin="0,10,0,0">
+                        <Button HorizontalAlignment="Left" Content="帮助" Click="SettingsHelp" Padding="2,7" Foreground="{DynamicResource Accent}"/>
                         <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
                             <Button x:Name="CancelPreferences" Content="取消" Click="CancelSettings" Margin="0,0,6,0"/>
                             <Button x:Name="SaveSettingsButton" Content="保存" Style="{StaticResource PrimaryButton}" Click="SaveSettings"/>
@@ -427,6 +439,8 @@
                     <ScrollViewer x:Name="DialogScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="317" Margin="0,14,0,16" IsTabStop="False">
                         <TextBlock x:Name="DialogText" Foreground="{DynamicResource Mute}" TextWrapping="Wrap" FontSize="14" LineHeight="23" Padding="0,0,5,0"/>
                     </ScrollViewer>
+                    <Button x:Name="KeyGuide" Grid.Row="2" Click="SwitchHelp" Content="快捷键" Margin="0,6,0,0" HorizontalAlignment="Left"
+                            Padding="2,6" Foreground="{DynamicResource Accent}" Visibility="Collapsed"/>
                     <StackPanel Orientation="Horizontal" Grid.Row="2" HorizontalAlignment="Right" Margin="0,6,0,0">
                         <Button x:Name="CancelDialog" Content="取消" Click="CloseDialog" Margin="0,0,8,0"/>
                         <Button x:Name="ConfirmDialog" Style="{StaticResource PrimaryButton}" Content="知道了" Click="AcceptDialog"/>

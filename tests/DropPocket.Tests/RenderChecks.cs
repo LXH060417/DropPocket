@@ -55,7 +55,7 @@ internal static partial class Program
                 w.UseAppearance(Appearance.Light);
                 var dpi = VisualTreeHelper.GetDpi(w.Surface);
                 Console.WriteLine($"Window DPI scale: {dpi.DpiScaleX:0.00} x {dpi.DpiScaleY:0.00}");
-                var sizes = new (int X, int Y)[] { (432, 540), (336, 332), (354, 368), (392, 432), (410, 434), (620, 620) };
+                var sizes = new (int X, int Y)[] { (320, 320), (352, 380), (432, 540), (336, 332), (354, 368), (392, 432), (410, 434), (620, 620) };
                 void Snapshot(string name, double scale = 1)
                 {
                     host.Width = w.Width; host.Height = w.Height;
@@ -75,12 +75,21 @@ internal static partial class Program
                     AssertInside(w.AddButton, w.Surface);
                     AssertInside(w.CloseButton, w.Surface);
                 }
-                w.Width = 392; w.Height = 432;
+                w.Width = 352; w.Height = 380;
                 Snapshot("empty", 1.5);
+                var captions = Children<TextBlock>(w.MainPanel).Where(t => t.IsVisible && !string.IsNullOrWhiteSpace(t.Text)).ToArray();
+                Require(captions.Length == 1 && captions[0] == w.DropPrompt);
+                Require(w.AddButton.ActualWidth > w.Surface.ActualWidth * .9 && w.AddButton.ActualHeight > w.Surface.ActualHeight * .65);
+                Require(w.AddMenuButton.IsVisible && !w.ActiveName.IsVisible);
+                w.Fold(EdgeSide.Right);
+                Snapshot("mini-empty", 2);
+                Require(w.MiniArrow.IsVisible && !w.MiniCount.IsVisible);
+                w.Expand();
+                host.Width = w.Width; host.Height = w.Height; host.UpdateLayout();
                 w.UseAppearance(Appearance.Dark);
                 Snapshot("empty-dark", 1.5);
                 w.UseAppearance(Appearance.Light);
-                Click(w.AddOptionsButton);
+                Click(w.AddMenuButton);
                 Snapshot("empty-add", 1.5);
                 AssertInside(w.AddFirstFolder, w.Surface);
                 var escape = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
@@ -94,6 +103,7 @@ internal static partial class Program
                 }
                 Click(w.HelpButton);
                 Snapshot("help", 1.5);
+                Click(w.KeyGuide); Snapshot("shortcuts", 1.5); AssertInside(w.KeyGuide, w.Surface);
                 Click(w.ConfirmDialog);
                 foreach (var name in new[] { "图片", "待发送" })
                 {
@@ -125,6 +135,21 @@ internal static partial class Program
                 w.Model.Items[3].Selected = false;
                 w.Model.Items[4].Selected = false;
                 Snapshot("selected", 1.5);
+                Require(!w.CopyButton.IsVisible && !w.ZipButton.IsVisible);
+                Require(w.CountText.Text == "3 / 5" && w.HandleText.Text == "拖出");
+                var footerText = Children<TextBlock>(w.ExportBar).Where(t => t.IsVisible && !string.IsNullOrWhiteSpace(t.Text)).ToArray();
+                Require(footerText.Length == 2 && footerText.Contains(w.HandleText) && footerText.Contains(w.CountText));
+                Click(w.Handle);
+                Snapshot("actions", 1.5);
+                Require(w.ExportFlyout.IsVisible && w.CopyButton.IsVisible && w.ZipButton.IsVisible);
+                var cancelAction = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
+                { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent };
+                w.RaiseEvent(cancelAction);
+                Require(cancelAction.Handled && w.FlyoutLayer.Visibility == Visibility.Collapsed && w.Model.SelectedCount == 3);
+                w.Model.SelectAll(false);
+                Snapshot("none", 1.5);
+                Require(!w.Handle.IsEnabled && w.CountText.Text == "0 / 5");
+                foreach (var entry in w.Model.Items.Take(3)) entry.Selected = true;
                 Require(Children<TextBlock>(w.Files).Count(t => t.Name == "Filename" && t.IsVisible) == 5);
                 Require(!Children<TextBlock>(w.Files).Any(t => t.Name is "Folder" or "FileSize" && t.IsVisible));
                 Require(Children<TextBlock>(w.Files).Count(t => t.Name == "SourceLabel" && t.IsVisible) == 2);
@@ -135,7 +160,14 @@ internal static partial class Program
                 Snapshot("more", 1.5);
                 Click(w.DetailsButton);
                 Snapshot("details", 1.5);
+                var area = System.Windows.Controls.Primitives.LayoutInformation.GetLayoutSlot(w.AllBox);
+                Require(w.SizeSummary.TranslatePoint(new Point(0, w.SizeSummary.ActualHeight), w.ExportBar).Y <= area.Bottom + 1);
+                AssertInside(w.SizeSummary, w.AllBox);
+                AssertInside(w.SizeSummary, w.ExportBar);
+                AssertInside(w.CountText, w.AllBox);
                 AssertInside(w.SizeSummary, w.Surface);
+                AssertInside((ListBoxItem)w.Files.ItemContainerGenerator.ContainerFromIndex(4), w.Files);
+                Require(w.SizeSummary.TranslatePoint(new Point(0, 0), w.Surface).Y >= w.CountText.TranslatePoint(new Point(0, w.CountText.ActualHeight), w.Surface).Y - 1);
                 Require(Children<TextBlock>(w.Files).Any(t => t.Name == "Folder" && t.IsVisible));
                 Click(w.MoreButton); Click(w.DetailsButton);
                 w.Files.ScrollIntoView(w.Model.Items[0]);
@@ -153,14 +185,18 @@ internal static partial class Program
                 stalled.TrySetResult([]);
                 w.UseAppearance(Appearance.Dark);
                 Snapshot("dark", 1.5);
+                Click(w.Handle); Snapshot("actions-dark", 1.5); w.DismissMenu();
                 Click(w.MoreButton); Snapshot("more-dark", 1.5); w.DismissMenu();
                 Click(w.AllTabsButton); Snapshot("pockets-dark", 1.5); w.DismissMenu();
                 Click(w.EditTabButton);
                 Snapshot("manage", 1.5);
                 AssertInside(w.SaveTabButton, w.Surface);
                 Click(w.SaveTabButton);
-                Click(w.ZipButton);
+                Click(w.Handle); Click(w.ZipButton);
                 Snapshot("zip", 1.5);
+                Require(!w.ZipHint.IsVisible);
+                w.Preserve.IsChecked = true; Click(w.Preserve); Snapshot("zip-folders", 1.5);
+                Require(w.ZipHint.IsVisible);
                 AssertInside(w.SaveZip, w.Surface);
                 Click(w.CancelZip);
                 w.ShowSettings();
@@ -203,8 +239,13 @@ internal static partial class Program
                     Snapshot($"list-{x}", x == 410 ? 1.5 : 1);
                     AssertInside(w.AllBox, w.Surface);
                     AssertInside(w.MoreButton, w.Surface);
+                    Require(!w.CopyButton.IsVisible && !w.ZipButton.IsVisible);
+                    Click(w.Handle); w.Surface.UpdateLayout();
                     AssertInside(w.CopyButton, w.Surface);
                     AssertInside(w.ZipButton, w.Surface);
+                    var bottom = w.ExportFlyout.TranslatePoint(new Point(0, w.ExportFlyout.ActualHeight), w.Surface);
+                    Require(bottom.Y < w.Handle.TranslatePoint(new Point(0, 0), w.Surface).Y);
+                    w.DismissMenu();
                     AssertInside(w.AllTabsButton, w.Surface);
                     AssertInside(w.AddMenuButton, w.Surface);
                     AssertInside(w.Handle, w.Surface);
@@ -216,7 +257,7 @@ internal static partial class Program
                     AssertInside(w.EditTabButton, w.Surface);
                     w.DismissMenu();
                 }
-                w.Width = 392; w.Height = 432;
+                w.Width = 352; w.Height = 380;
                 File.Move(sources[1], sources[1] + ".renamed");
                 Require(w.BuildPayload() is null);
                 Snapshot("missing", 1.5);
@@ -250,7 +291,7 @@ internal static partial class Program
                 w.Surface.UpdateLayout();
                 Require(lastTab == w.Model);
                 AssertInside(w.AddButton, w.Surface);
-                w.Width = 336; w.Height = 332;
+                w.Width = 320; w.Height = 320;
                 var review = sample.MakeFolder("定稿");
                 var final = Path.Combine(review, "项目展示与交付说明_客户验收完成_修订版_v12.pdf");
                 File.WriteAllText(final, "proof");
@@ -261,11 +302,11 @@ internal static partial class Program
                 var names = Children<TextBlock>(w.Files).Where(t => t.Name == "Filename" && t.IsVisible).ToArray();
                 Require(names.Any(x => x.Text.Contains("…") && x.Text.EndsWith(".pdf")));
                 var check = w.AllBox.TranslatePoint(new Point(w.AllBox.ActualWidth, 0), w.Surface);
-                var zip = w.ZipButton.TranslatePoint(new Point(0, 0), w.Surface);
-                Require(check.X < zip.X, "Footer controls overlap in the minimum window");
-                Click(w.MoreButton); Snapshot("more-small", 1.5); AssertInside(w.MoreFlyout, w.Surface);
+                var start = w.Handle.TranslatePoint(new Point(0, 0), w.Surface);
+                Require(check.X < start.X, "Footer controls overlap in the minimum window");
+                Click(w.MoreButton); Snapshot("more-small", 1.5); AssertInside(w.MoreFlyout, w.Surface); AssertInside(w.HelpButton, w.MoreFlyout);
                 Click(w.SettingsButton); Snapshot("settings-small", 1.5); AssertInside(w.SaveSettingsButton, w.Surface); Click(w.CancelPreferences);
-                Click(w.ZipButton); Snapshot("zip-small", 1.5); AssertInside(w.SaveZip, w.Surface); Click(w.CancelZip);
+                Click(w.Handle); Click(w.ZipButton); Snapshot("zip-small", 1.5); AssertInside(w.SaveZip, w.Surface); Click(w.CancelZip);
                 Click(w.AllTabsButton); Click(w.EditTabButton); Snapshot("manage-small", 1.5);
                 AssertInside(w.SaveTabButton, w.Surface); AssertInside(w.DeleteTabButton, w.Surface);
             }
