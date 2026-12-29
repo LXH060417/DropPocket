@@ -1,78 +1,92 @@
 # DropPocket · 文件口袋
 
-把分散在几个文件夹里的文件收进一个置顶小窗，选好后一起复制出去。为 Windows 11 x64 设计。
+封面在桌面，正文在文档里，附件还在下载目录？把它们分次拖进一个小窗，勾选后一起复制，或直接打成 ZIP。原件留在原处。
 
-**[下载便携版 ZIP](https://github.com/LXH060417/DropPocket/releases/download/v0.1.0/DropPocket-0.1.0-win-x64.zip)**　·　[操作图解视频](https://github.com/LXH060417/DropPocket/releases/download/v0.1.0/DropPocket-0.1.0-demo.mp4)　·　[版本说明与校验值](https://github.com/LXH060417/DropPocket/releases/tag/v0.1.0)　·　[English](docs/README.en.md)
+**[下载 Windows 便携版](https://github.com/LXH060417/DropPocket/releases/download/v0.3.0/DropPocket-0.3.0-win-x64.zip)**　·　[操作图解视频](https://github.com/LXH060417/DropPocket/releases/download/v0.3.0/DropPocket-0.3.0-demo.mp4)　·　[版本说明和校验值](https://github.com/LXH060417/DropPocket/releases/tag/v0.3.0)　·　[English](docs/README.en.md)
 
 <p>
-  <img src="docs/media/empty.png" alt="把文件拖入空口袋" width="345">
-  <img src="docs/media/selected.png" alt="不同来源的五份文件。三份已勾选，同名文件单独标记" width="345">
+  <img src="docs/media/selected.png" alt="三个独立口袋，五份来自不同文件夹的文件，其中三份已勾选" width="342">
+  <img src="docs/media/zip.png" alt="深色模式下把选中的三项保存为 ZIP，可选保留相对来源目录" width="342">
 </p>
 
-## 先试一次
+## 先用样例试一次
 
-1. 下载上面的 ZIP，完整解压到本地目录。双击 **DropPocket.exe**。运行库已经随包提供，无需安装 SDK 或额外的 .NET。当前预发布版没有代码签名。
-2. 打开压缩包自带的“试用样例”。从“01-设计”拖入 `作品封面.png`，再从“02-文档”拖入 `交付清单.csv`。也可以按 `Ctrl+O` 选择。
-3. 确认两个文件都已勾选，按住底部蓝色区域拖到“03-接收位置”。不方便拖动时，点 **复制到…** 或按 `Ctrl+S`，选择该文件夹。
-4. 在目标文件夹核对两个副本。原件和清单都保留，可以继续分批复制。清空口袋或关闭应用不会删除你的文件。
+1. 下载 `DropPocket-0.3.0-win-x64.zip`，完整解压到本地目录，双击 **DropPocket.exe**。适用 Windows 11 x64，自带 .NET 运行库。当前为未签名预发布版。GitHub 下方的 **Source code** 供开发使用。
+2. 打开包内的“试用样例”。从 **01-设计** 拖入 `作品封面.png`，再从 **02-文档** 拖入 `交付清单.csv`。也可以按 `Ctrl+O` 选文件，或在资源管理器中复制后回到口袋按 `Ctrl+V`。
+3. 点击文件行切换勾选。按住蓝色区域或已勾选的行，拖到 **03-接收位置**。也可以点 **复制到…**，直接选择这个文件夹。到目标位置核对两个副本。
+4. 清单还在。点击 **打包 ZIP**，选一个新文件名。把两份 `交付说明.txt` 也收进来试试，重名的那一份会在包内自动加上编号。
 
-GitHub 自动提供的 **Source code** 压缩包是开发源码。直接试用时请下载名称中带 **win-x64** 的便携包。
+> 口袋只在本次运行期间记住路径。要继续收集，请最小化或收为迷你口袋。**退出会清空所有口袋**，磁盘上的原件和已输出的副本都会保留。
 
-## 用起来有什么区别？
+## 整理与交付
 
-- **不必再建中转目录。** 口袋只在内存保存路径。相同路径重复拖入会去重，不同文件夹的同名文件分开列出。悬停查看完整路径。
-- **想拖就拖，也可以纯键盘操作。** 按住已勾选的文件行或蓝色区域拖出，或直接选择接收目录。两种方式都只请求 Windows 复制。
-- **误移除可以撤销。** 点提示里的“撤销”或按 `Ctrl+Z`，恢复最近一次移除的记录、顺序和勾选状态。主动清空或退出会丢弃这个撤销机会。
-- **少一份就先停下。** 复制前会复查所有已选路径。有失效项时，整批暂缓，点“重选”指定新文件，也可以取消勾选或移除失效项。
+| 想做的事 | 操作 |
+| --- | --- |
+| 区分不同交付 | 点 `+` 新建口袋，最多同时使用 9 个。点 `…` 可改名、换色或转移勾选记录。标签放不下时用向下箭头查看全部 |
+| 核对文件来源 | 同一路径自动去重，同名文件分别标记。悬停查看路径，右键定位原件，拖行首六个圆点排序 |
+| 暂时让出桌面 | 拖标题栏贴近屏幕左右边缘，移开鼠标后约 3 秒收起。悬停、单击或拖入即可展开。图钉控制置顶 |
+| 保留整套资料 | 选择本地文件夹，等待大小统计完成。压缩包保留所选目录的内部结构和空文件夹。可额外保留相对来源目录 |
+| 处理失效项 | 选中的文件消失时暂停本批。点“重选”找回原件，或取消勾选、移除该项。`F5` 重新检查并统计 |
+| 取消选择 | 在系统窗口点“取消”、点 × 或按 `Esc`。如果窗口无响应，切回文件口袋，点击 **取消选择**，清单和勾选状态都会保留 |
 
 <p>
-  <img src="docs/media/undo.png" alt="从提示栏恢复被移除的文件记录" width="345">
-  <img src="docs/media/missing.png" alt="文件失效时先标记并暂停，防止部分交付" width="345">
+  <img src="docs/media/manage.png" alt="管理口袋的名称、颜色与跨口袋转移" width="342">
+  <img src="docs/media/picker.png" alt="文件选择窗口无响应时，切回文件口袋使用取消选择按钮" width="342">
 </p>
 
 ## 快捷键
 
 | 操作 | 快捷键 |
 | --- | --- |
-| 添加本地文件 | Ctrl+O |
-| 全选或取消全选 | Ctrl+A |
-| 选择接收文件夹 | Ctrl+S |
-| 移除勾选项的记录 | Delete |
-| 撤销最近一次移除 | Ctrl+Z |
-| 复查路径 | F5 |
-| 显示帮助 | F1 |
-| 取消拖动、关闭弹层 | Esc |
+| 选择文件 / 文件夹 | `Ctrl+O` / `Ctrl+Shift+O` |
+| 粘贴资源管理器中复制的项目 | `Ctrl+V` |
+| 全选或取消全选 | `Ctrl+A` |
+| 复制到文件夹 / 打包 ZIP | `Ctrl+S` / `Ctrl+Shift+Z` |
+| 移除勾选记录 / 撤销最近一次移除 | `Delete` / `Ctrl+Z` |
+| 新建 / 切换口袋 | `Ctrl+N` / `Ctrl+Tab` 或 `Ctrl+1` 至 `Ctrl+9` |
+| 切换迷你模式 / 运行中全局唤出 | `Ctrl+M` / `Ctrl+Alt+P` |
+| 偏好设置 / 帮助 / 复查来源 | `Ctrl+,` / `F1` / `F5` |
+| 取消拖动、选择、排序或打包 | `Esc` |
 
-拖动标题栏移动窗口，拖动边缘改变大小。图钉切换置顶状态。最小化会保留清单，关闭即清空。
+全局快捷键被占用时可从托盘打开。偏好设置支持浅色、深色、跟随系统，也能关闭吸附、自动收起、托盘或全局快捷键。
 
-## 边界与隐私
+<details>
+<summary>查看更多界面</summary>
 
-- 支持本地普通文件，主要接收程序是 Windows 文件资源管理器。目录、网络位置、符号链接、被标记为重解析点的路径、离线云占位符及虚拟附件可能被拒绝。请先将文件另存到普通本地目录。
-- 拖动时按 Shift 或 Alt 会取消拖出。重名冲突、磁盘空间、权限或中途取消等情况由 Windows 处理。程序不会根据拖放返回值声称“复制成功”。第三方接收端未纳入本版兼容范围。
-- 口袋里的路径指向原件的当前内容。如果原件被改写，再次复制会得到新的内容。DropPocket 不提供备份。系统开始复制后，外部文件仍可能变化。
-- 没有账号、联网同步、遥测或路径历史文件。仅在本次会话内保存清单和最近一次移除的记录。Windows 的文件对话框和系统本身可能另有记录。自包含运行库可能按需解压到系统临时目录。
+<p>
+  <img src="docs/media/empty.png" alt="等待拖入的空口袋" width="320">
+  <img src="docs/media/dark.png" alt="深色模式" width="320">
+</p>
+<p>
+  <img src="docs/media/undo.png" alt="撤销误移除的记录" width="320">
+  <img src="docs/media/missing.png" alt="选中的路径失效后暂停交付" width="320">
+</p>
+<p>
+  <img src="docs/media/settings.png" alt="外观和桌面偏好设置" width="320">
+  <img src="docs/media/mini.png" alt="只显示图标和数量的迷你口袋" width="76">
+</p>
+</details>
+
+## 交付前请留意
+
+- **文件夹按整体处理，包括隐藏项目。** 同时勾选文件夹与子项只交付一份。若清单里某个子项已取消勾选，上级文件夹仍勾选，复制和打包都会暂停。只发部分内容时请先取消勾选上级文件夹。移除清单记录不会改变目录内容。
+- **来源可能变化。** 口袋指向路径上的当前内容，不能用作备份。文件夹有变动时先按 `F5`。保留相对来源目录可能暴露私人目录名，分享 ZIP 前请检查内容。
+- **复制交给 Windows。** 仅请求复制。拖出时按 Shift 或 Alt 会取消本次拖出。重名、权限、进度和最终结果由系统处理，请在目标文件夹确认。ZIP 另走本地打包流程，不覆盖已有文件，不能保存到正在打包的目录内。
+- **支持普通本地文件与文件夹。** 来源不支持磁盘根目录、网络位置、符号链接、重解析点、云端占位符和虚拟附件。主要接收端为 Windows 文件资源管理器。
+- **本地使用。** 应用不需要账号，不上传清单，不采集遥测。仅按下粘贴快捷键时读取文件列表，忽略普通文字与剪切项。保存偏好时仅将显示和操作选项写到 `%LOCALAPPDATA%\LXH\DropPocket\preferences.json`。系统可能有自己的最近访问记录，运行组件可能解包至临时目录。
 
 ## 从源码运行
 
-在 Windows x64 安装 .NET 10 SDK，进入源码目录。
+Windows x64 上使用 .NET 10 SDK。构建便携包另需 PowerShell 7，首次构建需要获取微软运行库。
 
 ```powershell
 dotnet run --project src/DropPocket -c Release
-```
-
-运行常规测试或追加 Windows Shell 文件夹接收测试。测试只创建临时样例，不需要个人文件。
-
-```powershell
-dotnet run --project tests/DropPocket.Tests -c Release
 dotnet run --project tests/DropPocket.Tests -c Release -- --shell
-```
-
-使用 PowerShell 7 构建便携包，并从解压件做启动检查。首次构建需要获取微软运行库。默认输出在 `artifacts`，重复打包可另给 `-OutputRoot` 指定空目录。
-
-```powershell
 ./tools/publish.ps1 -ShellTests
 ```
 
-详细内容见[测试范围与复测步骤](docs/verification.md)、[贡献指南](CONTRIBUTING.md)和[版本记录](CHANGELOG.md)。
+打包脚本在 `artifacts` 下生成便携目录、ZIP 和 SHA-256 校验文件，并从解压件检查启动。重复打包可用 `-OutputRoot` 指定新目录。
 
-作者 **LXH**。项目代码与原创图标采用 [MIT 许可](LICENSE)。运行包内的 `licenses` 目录另附微软运行库许可及第三方声明。本项目是独立的 Windows 实现，与同名的其他平台软件没有关联。
+[测试范围与复测步骤](docs/verification.md)　·　[贡献指南](CONTRIBUTING.md)　·　[版本记录](CHANGELOG.md)　·　[快速上手](docs/快速上手.txt)
+
+作者 **LXH**。代码与原创图标采用 [MIT 许可](LICENSE)。便携包的 `licenses` 目录另附微软运行库许可和第三方声明。本项目为独立的 Windows 实现，与其他平台的同名应用无关联。

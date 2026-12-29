@@ -1,23 +1,43 @@
 # DropPocket for Windows
 
-[简体中文](../README.md) · [Portable ZIP](https://github.com/LXH060417/DropPocket/releases/download/v0.1.0/DropPocket-0.1.0-win-x64.zip) · [Release notes](https://github.com/LXH060417/DropPocket/releases/tag/v0.1.0)
+[简体中文](../README.md) · [Portable ZIP](https://github.com/LXH060417/DropPocket/releases/download/v0.3.0/DropPocket-0.3.0-win-x64.zip) · [Visual walkthrough](https://github.com/LXH060417/DropPocket/releases/download/v0.3.0/DropPocket-0.3.0-demo.mp4) · [Release notes and checksum](https://github.com/LXH060417/DropPocket/releases/tag/v0.3.0)
 
-Collect local files from several folders in a floating window and send the checked group to a Windows File Explorer folder. DropPocket stores path references in memory. It requests **copy only** and leaves the list available for reuse.
+Collect local files and folders from several locations in a floating window. Pick a subset and copy it to Windows File Explorer, or save it as a ZIP. The originals stay in place.
 
-<p><img src="media/selected.png" width="340" alt="DropPocket on Windows 11"></p>
+<p>
+  <img src="media/selected.png" width="335" alt="Three of five documents selected in the active pocket">
+  <img src="media/zip.png" width="335" alt="Saving the selection to a new ZIP in dark mode">
+</p>
 
 ## Quick start
 
-Extract the complete win-x64 ZIP and launch `DropPocket.exe`. It includes the .NET runtime and requires no installer. This Windows 11 x64 preview is unsigned. The current UI is in Simplified Chinese.
+Extract the complete win-x64 archive and run `DropPocket.exe`. It bundles the runtime and needs no installer. This Windows 11 x64 preview is unsigned. The interface is in Simplified Chinese.
 
-Drag files into the window or press Ctrl+O. Click a row to toggle it. Drag the blue grip or a checked row into a destination folder. Alternatively, press Ctrl+S to choose a folder. Check the destination in File Explorer. Windows handles collisions, permissions and progress. A returned drop effect is not proof of a completed copy.
+1. Drag files from Explorer into the pocket. `Ctrl+O` opens files, `Ctrl+Shift+O` opens folders and `Ctrl+V` imports a copied file list. Cut items and plain text are ignored.
+2. Click rows to toggle selection. Drag the dotted grip to reorder. Right-click to show the source. `Ctrl+N` adds a pocket, `Ctrl+Tab` switches between pockets. Each of the nine possible pockets keeps its own selection and removal undo.
+3. Drag a checked row or the blue handle into a destination folder, or press `Ctrl+S`. Only Copy is offered. Check the destination in Explorer. Windows handles collisions and permissions.
+4. Press `Ctrl+Shift+Z` to create a ZIP. Duplicate names are numbered. Existing archives are preserved. The optional relative-path mode can reveal folder names. Review your archive before sharing.
 
-Ctrl+A toggles all entries. Delete removes the checked references. Ctrl+Z undoes the most recent removal. F5 rechecks paths. Esc cancels dragging. Closing the window or explicitly clearing the list discards the list and undo state. Minimize to keep the current list.
+## Working with the window
 
-Only ordinary local files are in scope. Network paths, folders, virtual attachments, offline placeholders and reparse points are not supported as source files. If one checked file is unavailable, the whole selection is paused until you relink, uncheck or remove that entry. Changed files are copied from their current locations. This tool is not a backup.
+Dock at either side of the desktop, or press `Ctrl+M` to fold the pocket. Hover or click to expand. `Ctrl+Alt+P` brings the running app back. `Ctrl+,` opens appearance, tray, docking and hotkey options. Minimize to keep working later in the same session. **Exiting discards every list.**
+
+Use `Delete` to remove selected references and `Ctrl+Z` to undo the most recent removal. `F5` rechecks paths and folder sizes. An unavailable checked item pauses the batch. Relink, uncheck or remove it before continuing. Use Esc to cancel. If a system picker becomes unresponsive, switch back to DropPocket and choose **取消选择** to dismiss it without losing the list.
+
+## Scope and privacy
+
+- Checked folders include all contents, including hidden files. A checked parent and child are sent once. An explicitly unchecked child in the list blocks its checked parent. Uncheck the parent to send only selected files.
+- References use the current content at each path. Keep independent backups. Drive roots, network locations, reparse points, cloud placeholders and virtual attachments are unsupported sources.
+- The app needs no account, sync or telemetry. Only display and interaction preferences are saved locally. Lists, names, paths and undo data stay in memory for the current session. Windows may maintain its own history.
 
 ## Build
 
-Use the .NET 10 SDK on Windows x64. Run `dotnet run --project src/DropPocket -c Release`. Run `dotnet run --project tests/DropPocket.Tests -c Release -- --shell` to include Windows Shell integration tests. With PowerShell 7, run `./tools/publish.ps1 -ShellTests` to package and launch-test a single-file build.
+Use Windows x64, .NET 10 SDK and PowerShell 7.
 
-No account, application telemetry or persistent file history. Only the current list and one undo operation are kept during the session. Windows may maintain its own records. [MIT license](../LICENSE), LXH. This independent Windows project is not affiliated with similarly named apps.
+```powershell
+dotnet run --project src/DropPocket -c Release
+dotnet run --project tests/DropPocket.Tests -c Release -- --shell
+./tools/publish.ps1 -ShellTests
+```
+
+See [verification](verification.md) for integration and portable build checks. [MIT license](../LICENSE), LXH. Runtime notices ship in the `licenses` directory. This independent Windows project has no affiliation with similarly named apps.

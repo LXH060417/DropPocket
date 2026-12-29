@@ -12,6 +12,14 @@ internal static partial class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args is [PickerProcess.Switch, var mode]) return TestPicker(mode);
+        int picker = Array.IndexOf(args, "--system-pickers");
+        if (picker >= 0)
+        {
+            NativePickerChecks(Path.GetFullPath(args[picker + 1]), args.Contains("--interactive"));
+            Console.WriteLine($"TOTAL {passed} passed, {failed} failed");
+            return failed == 0 ? 0 : 1;
+        }
         Check("FileDrop + Copy is the only accepted input", () =>
         {
             var data = new DataObject(DataFormats.FileDrop, new[] { @"C:\demo\one.txt" });
@@ -42,6 +50,12 @@ internal static partial class Program
         });
         PocketChecks();
         UiChecks();
+        DesktopChecks();
+        OrganizerChecks();
+        ArchiveChecks();
+        WorkspaceChecks();
+        PickerChecks();
+        RegressionChecks();
         TransferChecks();
         RefinementChecks();
         int render = Array.IndexOf(args, "--render");

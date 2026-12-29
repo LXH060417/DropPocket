@@ -1,5 +1,4 @@
 using DropPocket.Core;
-using Microsoft.Win32;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -14,7 +13,7 @@ namespace DropPocket;
 
 public partial class PocketWindow : Window
 {
-    internal Pocket Model { get; } = new();
+
     private readonly DispatcherTimer _notice = new() { Interval = TimeSpan.FromSeconds(5) };
     private Point? _press;
     private Entry? _origin;
@@ -27,6 +26,15 @@ public partial class PocketWindow : Window
     public PocketWindow()
     {
         InitializeComponent();
+        SetUpPocketMode();
+        Organize();
+        Closing += GuardArchiveClose;
+        Resources["FileHeight"] = 64d;
+        SizeChanged += (_, _) =>
+        {
+            SizeSummary.MaxWidth = Math.Max(165, ActualWidth - 184);
+            if (!Compact) Resources["FileHeight"] = ActualHeight >= 580 ? 64d : 55d;
+        };
         Files.ItemsSource = Model.Items;
         Model.Changed += OnListChanged;
         _notice.Tick += Dismiss;
@@ -34,15 +42,16 @@ public partial class PocketWindow : Window
         SourceInitialized += (_, _) => ScreenBounds.Watch(this);
         Activated += (_, _) =>
         {
-            if (!_dragging && !_showing && Model.Items.Count > 0) Model.Refresh();
+            if (!Busy && Model.Items.Count > 0) Model.Refresh(false);
         };
         Deactivated += (_, _) => { if (!_dragging) Disarm(); HideDropZone(); };
         Closed += (_, _) =>
         {
+            _picker?.Cancel();
             _notice.Stop();
             _notice.Tick -= Dismiss;
             Model.Changed -= OnListChanged;
-            Model.Clear();
+            _book.Reset();
         };
         UpdatePin();
         OnListChanged(this, EventArgs.Empty);
@@ -58,20 +67,22 @@ public partial class PocketWindow : Window
     private void OnListChanged(object? sender, EventArgs args)
     {
         int count = Model.Items.Count, selected = Model.SelectedCount;
+        MiniCount.Text = count > 999 ? "999+" : $"{count} 项";
         bool empty = count == 0;
         EmptyView.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         ExportBar.Visibility = Handle.Visibility = ListViewPane.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
         AllBox.IsChecked = selected == 0 ? false : selected == count ? true : null;
         CountText.Text = $"已选 {selected} / {count}";
-        CopyButton.IsEnabled = Handle.IsEnabled = selected > 0;
-        HandleText.Text = selected == 0 ? "勾选文件后拖出" : $"按住拖出  ·  {selected} 项";
+        ZipButton.IsEnabled = CopyButton.IsEnabled = Handle.IsEnabled = selected > 0;
+        HandleText.Text = selected == 0 ? "请先勾选" : $"拖出 {selected} 项";
+        UpdateCounts();
         AutomationProperties.SetName(Handle, HandleText.Text);
     }
 
     private void UpdatePin()
     {
         PinButton.Foreground = Topmost ? (Brush)Resources["Accent"] : (Brush)Resources["Mute"];
-        PinButton.Background = Topmost ? new SolidColorBrush(Color.FromRgb(225, 234, 255)) : Brushes.Transparent;
+        PinButton.Background = Topmost ? (Brush)Resources["Pill"] : Brushes.Transparent;
         string label = Topmost ? "已置顶，点击取消置顶" : "点击置顶";
         PinButton.ToolTip = label;
         AutomationProperties.SetName(PinButton, label);
@@ -90,11 +101,12 @@ public partial class PocketWindow : Window
     {
         _notice.Stop();
         UndoButton.Visibility = Visibility.Collapsed;
+        FindArchive.Visibility = Visibility.Collapsed;
+        _archiveLocation = null;
         StatusText.Text = text;
         StatusBar.ToolTip = text;
-        StatusBar.Background = warning ? new SolidColorBrush(Color.FromRgb(255, 243, 221))
-                                     : new SolidColorBrush(Color.FromRgb(231, 239, 255));
-        StatusText.Foreground = warning ? new SolidColorBrush(Color.FromRgb(133, 67, 5)) : (Brush)Resources["Accent"];
+        StatusBar.Background = (Brush)Resources[warning ? "WarnBg" : "Pill"];
+        StatusText.Foreground = (Brush)Resources[warning ? "WarnInk" : "Accent"];
         StatusBar.Visibility = Visibility.Visible;
         _notice.Interval = TimeSpan.FromSeconds(warning ? 8 : 4);
         _notice.Start();
@@ -104,6 +116,8 @@ public partial class PocketWindow : Window
     {
         _notice.Stop();
         UndoButton.Visibility = Visibility.Collapsed;
+        FindArchive.Visibility = Visibility.Collapsed;
+        _archiveLocation = null;
         StatusBar.Visibility = Visibility.Collapsed;
         StatusText.Text = "";
         StatusBar.ToolTip = null;
@@ -133,14 +147,14 @@ public partial class PocketWindow : Window
 
     private bool MayReceive(IDataObject data, DragDropEffects allowed)
     {
-        if (_showing || _dragging) return false;
+        if (Picking || _showing || _dragging) return false;
         try { return FileTransfer.Accepts(data, allowed); }
         catch (Exception ex) when (IsDropError(ex)) { return false; }
     }
 
     internal DragDropEffects Receive(IDataObject data, DragDropEffects allowed)
     {
-        if (_showing || _dragging) return DragDropEffects.None;
+        if (Picking || _showing || _dragging) return DragDropEffects.None;
         try
         {
             string[] paths = FileTransfer.Read(data, allowed);
@@ -148,7 +162,7 @@ public partial class PocketWindow : Window
             {
                 Say((allowed & DragDropEffects.Copy) == 0
                     ? "来源不允许复制，未添加。请松开 Shift 后重试。"
-                    : "请从文件资源管理器拖入已保存在本机的文件。", true);
+                    : "请从文件资源管理器拖入已保存在本机的文件或文件夹。", true);
                 return DragDropEffects.None;
             }
             return Collect(paths) ? DragDropEffects.Copy : DragDropEffects.None;
@@ -162,14 +176,16 @@ public partial class PocketWindow : Window
 
     private void DragOverPocket(object sender, DragEventArgs e)
     {
+        if (Picking) { e.Effects = DragDropEffects.None; e.Handled = true; return; }
+        if (Compact && !_dragging) Expand();
         bool ok = MayReceive(e.Data, e.AllowedEffects);
         e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
-        if (_dragging || _showing) return;
+        if (Picking || _dragging || _showing) return;
         DropZone.Visibility = Visibility.Visible;
         DropInstruction.Text = ok ? "松开，加入文件口袋" : "暂时无法添加";
         DropDetail.Text = ok ? "只记录路径，原文件保留在原处" :
-            (e.AllowedEffects & DragDropEffects.Copy) == 0 ? "来源不允许复制，请松开 Shift 后重试" : "请选择文件资源管理器里的本地文件";
+            (e.AllowedEffects & DragDropEffects.Copy) == 0 ? "来源不允许复制，请松开 Shift 后重试" : "请选择文件资源管理器里的本地文件或文件夹";
     }
 
     private void LeavePocket(object sender, DragEventArgs e)
@@ -178,7 +194,7 @@ public partial class PocketWindow : Window
         e.Handled = true;
     }
 
-    private void HideDropZone() => DropZone.Visibility = Visibility.Collapsed;
+    private void HideDropZone() { DropZone.Visibility = Visibility.Collapsed; ScheduleFold(); }
 
     private void DropInPocket(object sender, DragEventArgs e)
     {
@@ -187,32 +203,16 @@ public partial class PocketWindow : Window
         e.Handled = true;
     }
 
-    private void ChooseDestination(object sender, RoutedEventArgs e)
+    private async void ChooseDestination(object sender, RoutedEventArgs e)
     {
-        if (_dragging || _showing || Model.SelectedCount == 0) return;
-        try
-        {
-            // Catch stale selections before presenting the picker, then validate again
-            // after it closes since the user can edit files while the dialog is open.
-            if (BuildPayload() is null) return;
-            var dialog = new OpenFolderDialog
-            {
-                Title = $"将 {Model.SelectedCount} 项复制到所选文件夹",
-                AddToRecent = false,
-                DereferenceLinks = false,
-                Multiselect = false
-            };
-            if (dialog.ShowDialog(this) == true) SendToFolder(dialog.FolderName);
-        }
-        catch (Exception ex) when (IsDropError(ex))
-        {
-            Say("无法选择目标，请换个文件夹或直接拖出。", true);
-        }
+        if (Busy || Model.SelectedCount == 0 || BuildPayload() is null) return;
+        var folders = await PickAsync(PickKind.CopyTo);
+        if (folders.Length == 1) SendToFolder(folders[0]);
     }
 
     internal void SendToFolder(string path)
     {
-        if (_dragging || _showing || Model.SelectedCount == 0) return;
+        if (Picking || _dragging || _showing || Model.SelectedCount == 0) return;
         var sources = Model.Items.Where(x => x.Selected).Select(x => x.FullPath).ToArray();
         string? rejection = FolderCopy.Rejection(path, sources);
         if (rejection is not null) { Say(rejection, true); return; }
@@ -226,40 +226,17 @@ public partial class PocketWindow : Window
         finally { if (wasPinned) Topmost = true; }
     }
 
-    private void ChooseFiles(object sender, RoutedEventArgs e)
+    private async void ChooseFiles(object sender, RoutedEventArgs e)
     {
-        string[]? paths = Browse(true);
-        if (paths is { Length: > 0 }) Collect(paths);
+        var paths = await PickAsync(PickKind.Files);
+        if (paths.Length > 0) Collect(paths);
     }
 
-    private string[]? Browse(bool multi)
-    {
-        if (_dragging || _showing) return null;
-        try
-        {
-            var dialog = new OpenFileDialog
-            {
-                Title = multi ? "添加到文件口袋" : "重新选择来源文件",
-                Multiselect = multi,
-                AddToRecent = false,
-                RestoreDirectory = true,
-                CheckFileExists = true,
-                DereferenceLinks = false
-            };
-            return dialog.ShowDialog(this) == true ? dialog.FileNames : null;
-        }
-        catch (Exception ex) when (IsDropError(ex))
-        {
-            Say("无法打开文件选择器。可以从文件夹直接拖入。", true);
-            return null;
-        }
-    }
-
-    private void ChooseReplacement(object sender, RoutedEventArgs e)
+    private async void ChooseReplacement(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: Entry entry }) return;
-        string[]? chosen = Browse(false);
-        if (chosen is not { Length: 1 }) return;
+        var chosen = await PickAsync(entry.IsFolder ? PickKind.ReplaceFolder : PickKind.ReplaceFile);
+        if (chosen.Length != 1) return;
         var issue = Model.Replace(entry, chosen[0]);
         if (issue == Problem.None) Say("已更新这条记录，原文件未改动。");
         else Say(FileDisplay.Reason(issue), true);
@@ -301,11 +278,11 @@ public partial class PocketWindow : Window
     private void ShowHelp(object sender, RoutedEventArgs e)
     {
         Dialog("怎样使用文件口袋",
-            "1   从文件夹拖入文件，或按 Ctrl+O 添加。\n\n" +
+            "1   拖入文件或文件夹，也可按 Ctrl+V 粘贴已复制的文件。\n\n" +
             "2   勾选后按住蓝色区域拖到目标文件夹。也可按 Ctrl+S 选择复制位置。\n\n" +
             "3   重名由系统处理。请到目标位置核对副本。\n\n" +
-            "Ctrl+A 全选，Delete 移除，Ctrl+Z 撤销移除。F5 检查路径，Esc 取消拖动。\n\n" +
-            "仅记录路径。复制当前版本，退出即清空。", "知道了", false);
+            "Ctrl+N 新建口袋，Ctrl+Tab 切换口袋。Ctrl+M 收起，Ctrl+Alt+P 唤出。\n\nCtrl+A 全选，Delete 移除，Ctrl+Z 撤销移除。拖左侧圆点排序，F5 检查。\n\n" +
+            "Ctrl+Shift+Z 打包 ZIP。文件夹包含所有子项，退出即清空所有清单。", "知道了", false);
     }
 
     private void ClearList(object sender, RoutedEventArgs e)
@@ -316,7 +293,7 @@ public partial class PocketWindow : Window
 
     private void Dialog(string title, string message, string action, bool clear)
     {
-        if (_showing || _dragging) return;
+        if (Picking || _showing || _dragging) return;
         _pendingClear = clear;
         _showing = true;
         _lastFocused = Keyboard.FocusedElement;
@@ -333,18 +310,30 @@ public partial class PocketWindow : Window
     private void CloseDialog(object? sender, RoutedEventArgs? e)
     {
         Overlay.Visibility = Visibility.Collapsed;
+        SettingsLayer.Visibility = Visibility.Collapsed;
+        TabLayer.Visibility = ZipLayer.Visibility = Visibility.Collapsed;
+        MoveTargets.Children.Clear();
+        PocketName.Clear();
+        _removeTab = false;
         _showing = false;
         _pendingClear = false;
         MainPanel.IsEnabled = true;
         if (_lastFocused is UIElement { IsVisible: true } el) el.Focus();
         _lastFocused = null;
+        ScheduleFold();
     }
 
     private void AcceptDialog(object sender, RoutedEventArgs e)
     {
         bool clear = _pendingClear;
+        bool removeTab = _removeTab;
         CloseDialog(sender, e);
-        if (clear)
+        if (removeTab)
+        {
+            var old = Model;
+            if (_book.Delete()) Rebind(old);
+        }
+        else if (clear)
         {
             Model.Clear();
             Dismiss(null, EventArgs.Empty);
@@ -354,14 +343,40 @@ public partial class PocketWindow : Window
 
     private void UseShortcut(object sender, KeyEventArgs e)
     {
+        if (Picking)
+        {
+            if (e.Key == Key.Escape) { CancelPicker(this, e); e.Handled = true; }
+            return;
+        }
+        if (e.IsRepeat && e.Key is Key.O or Key.S or Key.Z or Key.M) { e.Handled = true; return; }
         if (_dragging) return;
+        if (_sorting != null)
+        {
+            if (e.Key == Key.Escape) { CancelSort(); e.Handled = true; }
+            return;
+        }
         if (_showing)
         {
-            if (e.Key == Key.Escape) { CloseDialog(null, null); e.Handled = true; }
+            if (e.Key == Key.Escape)
+            {
+                if (ZipLayer.Visibility == Visibility.Visible) AbortArchive(this, e);
+                else CloseDialog(null, null);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter && PocketName.IsKeyboardFocused) { SaveTab(this, e); e.Handled = true; }
             return;
         }
         var ctrl = Keyboard.Modifiers == ModifierKeys.Control;
-        if (e.Key == Key.O && ctrl) ChooseFiles(this, e);
+        if (ctrl && e.Key == Key.M) { ToggleMini(this, e); e.Handled = true; return; }
+        if (Compact) Expand();
+        if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.O) ChooseFolder(this, e);
+        else if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.Z) ZipSelection(this, e);
+        else if (ctrl && e.Key == Key.V) PasteFiles(this, e);
+        else if (ctrl && e.Key == Key.N) NewTab(this, e);
+        else if (ctrl && e.Key >= Key.D1 && e.Key <= Key.D9) SwitchTab(e.Key - Key.D1);
+        else if (ctrl && e.Key == Key.Tab) SwitchTab((_book.Index + 1) % _book.Tabs.Count);
+        else if (e.Key == Key.OemComma && ctrl) ShowSettings();
+        else if (e.Key == Key.O && ctrl) ChooseFiles(this, e);
         else if (e.Key == Key.Z && ctrl) RestoreRemoved(this, e);
         else if (e.Key == Key.S && ctrl) ChooseDestination(this, e);
         else if (e.Key == Key.A && ctrl) ToggleAll(this, e);
@@ -389,7 +404,7 @@ public partial class PocketWindow : Window
 
     private void ArmRow(object sender, MouseButtonEventArgs e)
     {
-        if (_dragging || _showing || sender is not FrameworkElement { DataContext: Entry entry } row) return;
+        if (Picking || _dragging || _showing || sender is not FrameworkElement { DataContext: Entry entry } row) return;
         _origin = entry;
         _press = e.GetPosition(Surface);
         row.CaptureMouse();
@@ -434,13 +449,21 @@ public partial class PocketWindow : Window
 
     internal DataObject? BuildPayload()
     {
-        if (_dragging || _showing) return null;
+        if (Picking || _dragging || _showing) return null;
         var transfer = Model.Prepare();
+        if (transfer.UncheckedDescendant is { } conflict)
+        {
+            Files.ScrollIntoView(conflict);
+            var label = conflict.Name.Length > 18 ? conflict.Name[..16] + "…" : conflict.Name;
+            Say($"“{label}”未勾选，但文件夹会包含它。请取消勾选上级文件夹，或勾选该项后继续。", true);
+            StatusBar.ToolTip = conflict.FullPath + "\n" + StatusText.Text;
+            return null;
+        }
         if (transfer.Blocked > 0)
         {
-            var first = Model.Items.First(x => x.Selected && x.IsBroken);
+            var first = Model.Items.First(x => x.Selected && (x.IsBroken || x.Pending));
             Files.ScrollIntoView(first);
-            Say($"已暂停拖出。有 {transfer.Blocked} 项不可用，请重选或取消勾选。", true);
+            Say(first.Pending ? "正在检查文件夹内容，请稍后再试。" : $"已暂停。有 {transfer.Blocked} 项不可用，请重选或取消勾选。", true);
             return null;
         }
         if (transfer.Paths.Length == 0) return null;
@@ -449,7 +472,7 @@ public partial class PocketWindow : Window
 
     internal void ExportTo(Func<DataObject, DragDropEffects, DragDropEffects> receiver)
     {
-        if (_dragging || _showing) return;
+        if (Picking || _dragging || _showing) return;
         try
         {
             var data = BuildPayload();
@@ -482,5 +505,5 @@ public partial class PocketWindow : Window
     }
 
     private void ExplainDrag(object sender, RoutedEventArgs e)
-        => Say("请按住拖到文件夹后再松手，或点击右侧“复制到…”。");
+        => Say("请按住拖到文件夹后再松手，或点“复制到…”。");
 }
